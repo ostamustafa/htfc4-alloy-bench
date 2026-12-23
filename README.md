@@ -25,7 +25,7 @@ If you don't have enough, it tells you what is missing. Your counts are saved in
 | Chapter | What it covers |
 |---|---|
 | First bronze | From small ores on the ground to your first ingot |
-| Gravel | Panning and sluicing gravel for copper, gold and silver nuggets |
+| Gravel | Panning and sluicing plain gravel, and what each ore deposit gives |
 | Where to dig | The heights and rock types for each ore |
 | Heat | Melting points, and which fire reaches them |
 | Pellets and briquets | How to wash ore so it melts, with recipe grids |
@@ -55,7 +55,7 @@ node alloy.test.mjs
 
 This is a fan-made project. It is not official and not connected to the authors of the modpack or its mods.
 
-The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, some are recoloured, and the gravel, cobble and raw stone textures are drawn as 3D blocks.
+The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, some are recoloured, and the gravel, cobble, raw stone and ore deposit textures are drawn as 3D blocks.
 
 | Icons | Source | Licence |
 |---|---|---|

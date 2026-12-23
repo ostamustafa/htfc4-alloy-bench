@@ -117,6 +117,8 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 @media(max-width:760px){#inv{gap:14px 6px}.cell{grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;font-size:14px}.cell input{width:72px}#metals select{margin-left:0}}
 @media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr}.lines{left:106px}.bench{gap:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+.deps{border-collapse:collapse;width:100%;max-width:760px;margin:14px 0}.deps th,.deps td{text-align:left;padding:8px 12px 8px 0;border-bottom:2px solid #c9b277;vertical-align:middle}.deps span:not(.count){display:flex;align-items:center;gap:10px}.deps .slot{cursor:default;flex:none}
+@media(max-width:560px){.deps{font-size:14px}.deps span:not(.count){flex-direction:column;align-items:flex-start;gap:4px}}
 </style>
 </head>
 <body>
@@ -174,7 +176,17 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <p>In this pack, washing plain gravel gives metal nuggets, so you can start on copper before you find a vein. Any rock type works, with almost the same odds.</p>
 <div class="cards" id="gravels"></div>
 <p style="margin-top:16px"><strong>Pan it if you have the time.</strong> 64 gravel gives about 34 copper nuggets in a pan, enough for 3 ingots. A sluice gives about 10, but works without you.</p>
-<p><strong>Look for ore deposits too.</strong> These are special gravel blocks in rivers and lakes that hold copper, tin, gold or silver. Pan or sluice them the same way, and watch for piranhas.</p></section>
+<h3 style="margin-top:22px">Ore deposits</h3>
+<p>These are gravel blocks with ore in them. Pan them where they are, or dig them up and drop them in a sluice. Either way, half of them give a small ore. The odds are the same for all four ores.</p>
+<table class="deps"><thead><tr><th scope="col">Deposit</th><th scope="col">From 100 deposits</th><th scope="col">From 100 plain gravel, panned</th></tr></thead><tbody id="deps"></tbody></table>
+<p><strong>Save deposits for tin, silver and gold.</strong> For copper, panning plain gravel gives about as much. Zinc, bismuth, nickel and iron have no deposits, so dig for those.</p>
+<p><strong>Where they are:</strong></p>
+<ul style="padding-left:20px;margin:0;display:grid;gap:6px">
+<li><strong>In river and lake beds.</strong> Small patches in the gravel, 3 to 7 blocks wide. Each ore has about 1 patch in every 12 chunks. Watch for piranhas.</li>
+<li><strong>Buried under rivers and lakes.</strong> Big patches in the rock, 7 to 21 blocks wide, between Y&nbsp;40 and Y&nbsp;63. Half as common, but they hold far more.</li>
+<li><strong>In shallow copper and tin veins.</strong> About 1 in 11 blocks of a native copper or cassiterite vein near the surface is a deposit.</li>
+</ul>
+<p style="margin-top:12px">The rock type doesn't change the ore. It only changes a 1 in 100 bonus, such as a diamond in gabbro or an emerald in diorite.</p></section>
 
 <section id="where-to-dig"><h2>Where to dig</h2>
 <p>Each bar shows the heights where a vein can sit, from Y −80 on the left to Y 180 on the right. Deep veins are richer, but many leave no small ores on the surface, so you need a prospector's pick.</p>
@@ -548,6 +560,9 @@ $('gravels').innerHTML = [
   ['Pan', box(gravel), 'Pan', box(icon('copper', 'nugget')), 'Use a fired ceramic pan on a gravel block, then stand in water and hold use. 100 gravel gives about 54 copper, 2 gold and 2 silver nuggets.'],
   ['Sluice', box(gravel), 'Sluice', box(icon('copper', 'nugget')), 'Drop gravel into the water flowing through a sluice. 100 gravel gives about 16 copper, 2 gold and 2 silver nuggets.'],
 ].map(card).join('')
+// [metal, ore, mB from panning 100 plain gravel]
+$('deps').innerHTML = [['copper', 'Native copper', 540], ['tin', 'Cassiterite (tin)', 0], ['silver', 'Native silver', 20], ['gold', 'Native gold', 20]].map(([m, name, mb]) =>
+  `<tr><th scope="row"><span>${box(`<i class="ico i-deposit-${m}" data-tip="${name} deposit|Pan or sluice it"></i>`)}${name}</span></th><td>50 small ores<br>250 mB, or 500 mB washed</td><td>${mb ? `${mb} mB` : 'None'}</td></tr>`).join('')
 const rod = m => icon(m, 'rod')
 $('others').innerHTML = [
   ['Ingot', box(pic('mold')), 'Pour 100 mB', box(ingot('copper')), 'Fill an ingot mold with molten metal and let it cool.'],
