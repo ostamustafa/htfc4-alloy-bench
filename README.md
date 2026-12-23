@@ -1,31 +1,61 @@
 # Hardrock 4 alloy bench
 
-An alloy calculator and field guide for the Minecraft modpack HardRock TerraFirmaCraft 4.
+An alloy calculator and field guide for players of the Minecraft modpack **HardRock TerraFirmaCraft 4**.
 
-- **Bench:** pick an alloy, enter the ore you have, and it fills a small vessel or crucible with a valid mix.
-- **Field guide:** first bronze, panning gravel, where to dig, melting points, pellets and briquets, and the road to steel.
+### [Open the alloy bench](https://ostamustafa.github.io/htfc4-alloy-bench/)
 
-This is a fan-made project. It is not official and not connected to the modpack or mod authors.
+It runs in your browser, on a computer or a phone. There is nothing to install.
 
-Recipes, veins and temperatures were read from an installed copy of the pack with TerraFirmaCraft 3.2.22. Other versions may differ.
+![The bench filled with a valid mix for 10 ingots of bismuth bronze](screenshot.jpg)
 
-## Run it
+## Why use it
 
-Open `index.html` in a browser. There is nothing to install or build.
+TerraFirmaCraft alloys only work when every metal is within its range. Miss it and you melt your ore into unknown metal. This pack also changes many of the usual numbers: a small ore melts to only 5 mB, for example. The bench does the maths with the pack's own values, so you know the mix works before you light the kiln.
 
-To check the calculator, with Node.js installed:
+## How to use it
+
+1. **Pick an alloy.** There are 17, from bronze to nethersteel. Each metal shows how much you need for the number of ingots you want.
+2. **Enter what you have:** ores, powder, pellets, briquets, nuggets or ingots.
+3. **Press "Fill it for me"** to get a mix that fits your small vessel or crucible. You can also click pieces in yourself and watch the ranges.
+
+If you don't have enough, it tells you what is missing. Your counts are saved in your own browser.
+
+## What's in the field guide
+
+| Chapter | What it covers |
+|---|---|
+| First bronze | From small ores on the ground to your first ingot |
+| Gravel | Panning and sluicing gravel for copper, gold and silver nuggets |
+| Where to dig | The heights and rock types for each ore |
+| Heat | Melting points, and which fire reaches them |
+| Pellets and briquets | Every step from ore to briquet, with recipe grids |
+| Other pieces | How to get nuggets, rods, andesite, quartz dust and more |
+| Road to steel | From the bloomery to red and blue steel |
+| Easy mistakes | What commonly goes wrong |
+
+## Is it accurate?
+
+The recipes, veins and temperatures were read from the files of an installed copy of the pack with TerraFirmaCraft 3.2.22. They were not all tested in the game, and other pack versions may differ.
+
+Found something wrong? [Open an issue](https://github.com/ostamustafa/htfc4-alloy-bench/issues) with your pack version, what the page says and what the game does.
+
+## For contributors
+
+The page is plain HTML, CSS and JavaScript with no build step. Open `index.html` in a browser to run it.
+
+- `index.html` holds the page, the guide, the pack's numbers and the calculator.
+- `icons.css` holds the item icons.
+- `alloy.test.mjs` checks the calculator. Run it with Node.js after changing any numbers:
 
 ```bash
 node alloy.test.mjs
 ```
 
-## Publish it with GitHub Pages
+## Credits
 
-Go to **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
+This is a fan-made project. It is not official and not connected to the authors of the modpack or its mods.
 
-## Icon credits
-
-The item icons in `icons.css` come from two mods. They were converted to data URIs, and the page recolours some of them.
+The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, and the page recolours some of them.
 
 | Icons | Source | Licence |
 |---|---|---|
