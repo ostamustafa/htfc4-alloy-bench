@@ -55,7 +55,7 @@ node alloy.test.mjs
 
 This is a fan-made project. It is not official and not connected to the authors of the modpack or its mods.
 
-The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, and the page recolours some of them.
+The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, some are recoloured, and the gravel, cobble and raw stone textures are drawn as 3D blocks.
 
 | Icons | Source | Licence |
 |---|---|---|
