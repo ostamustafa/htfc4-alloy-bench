@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Hardrock 4 alloy bench</title>
+<meta name="description" content="An interactive alloy bench and field guide for the Minecraft modpack HardRock TerraFirmaCraft 4. Click ore pieces from a clay-red inventory into a small vessel or crucible, watch the metal levels and heat gauge, let it fill the mix for you, then melt it into ingots. A guide tab covers first bronze, ore depths, heat, ore washing and steel. Looks like an in-game screen on dark basalt. Alloy calculator, metallurgy wiki.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="icons.css">
+<style>
+:root{color-scheme:light;--gui:#c6c6c6;--slot:#8b8b8b;--ink:#1d1a19;--soft:#454040;--clay:#9e492a;--clay2:#7e3418;--stitch:#4a1d0c;--grass:#7fb238;--ember:#ff8a1f;--px:"Jersey 15",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2a2829;color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+#wall{position:fixed;inset:0;z-index:-1;opacity:.5;background-size:64px;image-rendering:pixelated}
+.wrap{max-width:1120px;margin:auto;padding:14px max(2vw,12px) 40px}
+h1,h2,h3,.tabs a,button,.count,#made{font-family:var(--px);font-weight:400;line-height:1.1;margin:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px}
+h1{font-size:clamp(38px,6vw,54px);color:#a9a5a8;text-shadow:0 3px 0 #4b474b,0 6px 0 #171416}
+h1 small{display:block;font-size:.5em;color:var(--grass);text-shadow:0 2px 0 #c2570f,0 4px 0 #2c0a10;margin-top:8px}
+h2{font-size:32px}h3{font-size:25px}p{margin:0}
+.tabs{display:flex;gap:6px;margin:0 10px -4px;position:relative}
+.tabs a{padding:12px 20px 14px;font-size:25px;color:var(--ink);text-decoration:none;background:#9b9b9b;border:4px solid #000;border-bottom:0;border-radius:6px 6px 0 0;box-shadow:inset 3px 3px 0 #d5d5d5}
+.tabs a[aria-current]{background:var(--gui);box-shadow:inset 3px 3px 0 #fff;padding-bottom:18px}
+.gui{position:relative;background:var(--gui);border:4px solid #000;border-radius:6px;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555;padding:20px clamp(12px,2.4vw,26px)}
+.gui+.gui{margin-top:14px}
+.ico{display:block;width:40px;height:40px;background-size:100% auto;background-position:top;background-repeat:no-repeat;image-rendering:pixelated;margin:auto;pointer-events:none}
+.tint{background-blend-mode:multiply;-webkit-mask-size:100% auto;mask-size:100% auto}
+.mini{transform:scale(.62)}
+.slot{position:relative;display:grid;place-items:center;width:56px;height:56px;padding:0;background:var(--slot);border:3px solid;border-color:#373737 #fff #fff #373737;border-radius:0;cursor:pointer;color:#fff}
+.slot:hover:not(:disabled){background:#b4b4b4}.slot:disabled{cursor:default}
+.count{position:absolute;right:3px;bottom:0;color:#fff;font-size:23px;line-height:1;text-shadow:2px 2px 0 #222;pointer-events:none}
+button.b{font-size:22px}select,input{font-size:17px}button.b,select,input{;color:var(--ink);min-height:44px;border:3px solid #000;border-radius:0}
+button.b{background:#a7a7a7;box-shadow:inset 2px 2px 0 #e4e4e4,inset -2px -2px 0 #5c5c5c;padding:6px 14px;cursor:pointer}
+button.b:hover:not(:disabled){background:#bcc6e8}button.b:disabled{color:#4d4d4d;cursor:default}
+button.go{background:var(--grass)}button.go:hover:not(:disabled){background:#9ad04c}button.go:disabled{background:#97a67f}
+button[aria-pressed=true],button[aria-checked=true]{background:#fff;box-shadow:none}
+select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
+:focus-visible{outline:3px solid #0b4fc4;outline-offset:2px}
+.slot:disabled{pointer-events:none}.vein .ico{pointer-events:auto}
+#tip{position:fixed;z-index:9;left:0;top:0;max-width:min(300px,calc(100vw - 16px));padding:7px 11px 8px;background:#160a1ff5;border:3px solid;border-color:#5b2bd0 #41189c #2c0f73 #41189c;outline:3px solid #12061a;color:#fff;font:23px/1.1 var(--px);pointer-events:none}
+#tip small{display:block;margin-top:4px;color:#c3bdd0;font:15px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif}#tip small:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* bench */
+#alloys{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:12px}
+#alloys button{font:400 14px/1.15 "Atkinson Hyperlegible",system-ui,sans-serif;background:none;border:3px solid transparent;padding:4px 2px;color:var(--ink);cursor:pointer;min-height:76px}
+#alloys button:hover{border-color:#8b8b8b}#alloys button[aria-checked=true]{background:#fff;border-color:#000;font-weight:700}
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);gap:20px 26px;align-items:start}
+.heat{width:74px;font-size:14px;text-align:center}
+.tube{position:relative;height:190px;width:26px;margin:6px auto;border:4px solid #000;background:linear-gradient(#fff,#ffef5a 18%,#ff9d1e 36%,#d9230f 58%,#5a0a06 80%,#120404)}
+.tube::before{content:"";position:absolute;inset:0;background:#77706d;height:calc(100% - var(--t)*1%);transition:height 1.5s linear}
+.tube b{position:absolute;left:-11px;right:-11px;height:4px;background:#000;bottom:calc(var(--need)*1%)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pour{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.pot{position:relative;flex:1 1 170px;height:168px;background:#231d17;border:6px solid #4c4238;border-top-width:0;border-radius:0 0 12px 12px;overflow:hidden;display:flex;flex-direction:column-reverse}
+.pot.small{border-color:#a4553a;border-radius:0 0 46px 46px}
+.pot i{display:block;transition:height .35s,background-color 1.2s;background-image:repeating-linear-gradient(90deg,#0002 0 8px,#fff2 8px 16px,#0000 16px 24px);border-top:3px solid #fff5;color:#fff;font:700 14px/1 "Atkinson Hyperlegible",sans-serif;overflow:hidden}
+.pot.hot i{background-color:var(--ember)!important;border-color:#fff3b0;animation:glow .5s steps(3) infinite alternate}
+@keyframes glow{to{filter:brightness(1.35)}}
+.pot span{position:absolute;top:8px;left:0;right:0;text-align:center;color:#eee4dc;font-size:15px;text-shadow:1px 1px 0 #000}
+#slots{align-self:start;display:grid;grid-template-columns:repeat(2,56px)}#slots.crucible{grid-template-columns:repeat(3,56px)}
+.out{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;min-height:62px}
+#made{font-size:32px}
+.metal{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;padding:6px 0}
+.metal p{font-size:15px;font-weight:700}.metal strong{font-size:18px;color:var(--ink)}
+.bar{flex:0 0 100%;position:relative;height:22px;margin:6px 0;background:#6d6d6d;border:3px solid;border-color:#373737 #fff #fff #373737}
+.bar i{position:absolute;inset-block:0;background:var(--grass)}
+.bar b{position:absolute;inset-block:-6px;width:6px;margin-left:-3px;background:#fff;border:1px solid #000;transition:left .35s}
+.clay{background:var(--clay);color:#fff;border:3px dashed var(--stitch);outline:3px solid var(--clay2);padding:16px}
+#metals{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+#metals button{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 16px 6px 10px;font-size:23px;text-align:left;color:#fff;background:#6b2c15;border:3px solid var(--clay2);border-bottom:0;cursor:pointer}
+#metals button:hover{background:#85391d}#metals button[aria-pressed=true]{background:var(--clay)}
+#metals small{display:block;white-space:nowrap;font:14px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;margin-top:2px}
+#metals select{margin:0 0 8px auto;max-width:100%}
+#inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
+#inv p{grid-column:1/-1;font-size:15px}#inv a{display:inline-block;padding:6px 0;color:#fff;font-weight:700}
+.cell{display:grid;grid-template-columns:56px minmax(0,1fr) 72px;gap:12px;align-items:center;font-size:15px;line-height:1.25}
+.cell .slot{background:#8a3c20;border-color:var(--clay2) #c9704b #c9704b var(--clay2)}
+.cell .slot:hover:not(:disabled){background:#c05b36}.cell .slot:disabled .ico{opacity:.45}
+.cell input{width:100%;text-align:center;padding:2px}
+.bar2{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+/* guide */
+.book{background:#e9d9b4;box-shadow:inset 3px 3px 0 #fff6dc,inset -3px -3px 0 #a98c55}
+.book section{padding:22px 0;scroll-margin-top:100vh}.book p a{color:#5b230d;font-weight:700}#next{max-width:none;border-top:3px solid #b99f69;padding-top:14px}#next a{display:inline-block;padding:8px 0}
+.book p,.book li{max-width:68ch}.book p+p{margin-top:10px}
+.chap{display:flex;flex-wrap:wrap;gap:6px}.chap a{flex:none;color:#5b230d;font-weight:700;padding:10px 9px;background:#dcc791;border:3px solid #8a6c35;text-decoration:none}.chap a[aria-current]{background:#5b230d;color:#fff;border-color:#2c0f05}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;padding:0;margin:16px 0 0;list-style:none}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.steps li{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:start}
+.steps .slot,.road .slot{cursor:default}
+.dig{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+.vein{display:grid;grid-template-columns:44px minmax(0,250px) minmax(0,1fr);gap:12px;align-items:center}
+.vein p{font-size:15px;line-height:1.3}
+.y{position:relative;height:30px;background:linear-gradient(90deg,#3b3634 0 55.2%,#7a7069 55.2% 100%);border:2px solid #2b2523}
+.y i{position:absolute;inset-block:3px;border:2px solid #000}
+.y span{position:absolute;top:5px;padding:0 5px;background:#1d1a19;color:#fff;font-size:14px;line-height:16px;white-space:nowrap}
+.scale{position:relative;height:22px;font-size:14px}.scale span{position:absolute;transform:translateX(-50%)}.scale span:first-child{transform:none}
+.melt{position:relative;margin-top:44px}
+.melt div{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;font-size:15px;line-height:26px}
+.melt i{display:block;height:16px;border:2px solid #2b2523}
+.lines{position:absolute!important;display:block!important;inset:0 0 0 130px;pointer-events:none}
+.lines b{position:absolute;top:-6px;bottom:0;border-left:3px dashed #a3210b}
+.lines b span{position:absolute;bottom:100%;right:-2px;white-space:nowrap;font-size:14px;line-height:1.2;color:#7d1605}
+.lines b:nth-child(2) span{bottom:calc(100% + 18px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px 26px;margin-top:18px}
+.card h3{margin-bottom:8px}.card p{font-size:15px;margin-top:8px}
+.make{display:flex;align-items:center;gap:10px}.make .slot{cursor:default;flex:none;width:48px;height:48px}.make .slot:hover{background:var(--slot)}.make .ico{width:36px;height:36px}
+.craft{display:grid;grid-template-columns:repeat(3,48px)}
+.arrow{text-align:center;font-size:14px;font-weight:700;line-height:1.2;max-width:84px}
+.arrow::after{content:"";display:block;width:44px;height:22px;margin:4px auto 0;background:#6b5a33;clip-path:polygon(0 32%,58% 32%,58% 0,100% 50%,58% 100%,58% 68%,0 68%)}
+.road{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:10px}
+.road li{display:grid;grid-template-columns:60px 1fr;gap:14px;align-items:center;max-width:none}
+.road li+li{border-top:3px dotted #b99f69;padding-top:10px}
+footer{color:#cfc8c4;font-size:14px;margin-top:16px}
+[hidden]{display:none!important}
+@media(hover:none){.mouse{display:none}}
+@media(max-width:860px){.bench{grid-template-columns:auto minmax(0,1fr)}.recipe{grid-column:1/-1}}
+@media(max-width:760px){#inv{gap:14px 6px}.cell{grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;font-size:14px}.cell input{width:72px}#metals select{margin-left:0}}
+@media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr}.lines{left:106px}.bench{gap:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="wall" class="i-wall"></div>
+<div class="wrap">
+<header>
+<h1>Alloy bench<small>Hardrock TerraFirmaCraft 4</small></h1>
+<nav class="tabs" aria-label="Pages"><a href="#bench">Bench</a><a href="#guide">Field guide</a></nav>
+</header>
+
+<main id="bench-page">
+<div class="gui">
+<h2 id="pickh">Pick an alloy</h2>
+<div id="alloys" role="radiogroup" aria-labelledby="pickh"></div>
+</div>
+<div class="gui bench">
+  <div class="heat"><span id="needt"></span><div class="tube" id="tube"><b></b></div><span id="source"></span></div>
+  <div>
+    <div class="row" role="group" aria-label="Melt in"><button class="b" data-v="small">Small vessel</button><button class="b" data-v="crucible">Crucible</button></div>
+    <div class="pour"><div class="pot" id="pot"></div><div id="slots"></div></div>
+    <p id="slotnote" style="font-size:14px;margin-top:6px"></p>
+  </div>
+  <div class="recipe">
+    <div class="out" role="status"><div class="slot" id="outslot"></div><div><p id="made"></p><p id="why"></p></div></div>
+    <div class="row" style="margin:14px 0"><button class="b go" id="melt">Melt it</button><button class="b" id="empty">Take it all out</button><button class="b" id="undo">Undo</button></div>
+    <div id="bars"></div>
+    <div class="row" style="margin-top:12px"><label for="goal">Ingots wanted</label><input id="goal" type="number" min="1" inputmode="numeric" style="width:84px"><button class="b" id="fill">Fill it for me</button></div>
+    <p id="fillnote" role="status" style="margin-top:8px"></p>
+  </div>
+</div>
+<div class="gui">
+  <div class="bar2"><h2>Your pieces</h2><div class="row" role="group" aria-label="Pieces moved per click"><span>Each click moves</span><button class="b" data-n="1">1</button><button class="b" data-n="4">4</button><button class="b" data-n="16">16</button></div><button class="b" id="clear">Clear counts</button></div>
+  <div id="metals" role="group" aria-label="Metal"></div>
+  <div class="clay" id="inv"></div>
+  <p style="margin-top:10px;font-size:15px">Type how many you have, then click a piece to drop it in.<span class="mouse"> Hold Shift to move a stack of 16.</span></p>
+</div>
+</main>
+
+<main id="guide-page" hidden>
+<div class="gui book">
+<h2 class="sr">Field guide to metal</h2>
+<nav class="chap" aria-label="Chapters"><a href="#first-bronze">First bronze</a><a href="#gravel">Gravel</a><a href="#where-to-dig">Where to dig</a><a href="#heat">Heat</a><a href="#washing">Pellets and briquets</a><a href="#pieces">Other pieces</a><a href="#steel">Road to steel</a><a href="#mistakes">Easy mistakes</a></nav>
+
+<section id="first-bronze"><h2>First bronze</h2>
+<ol class="steps">
+<li><div class="slot"><i class="ico i-copper-small"></i></div><p><strong>Pick up small ores.</strong> They lie on the ground within about 15 blocks sideways of a vein, so write down where you found them.</p></li>
+<li><div class="slot"><i class="ico i-vessel"></i></div><p><strong>Make a small vessel and molds</strong> from clay, and fire them in a pit kiln.</p></li>
+<li><div class="slot"><i class="ico i-tin-small"></i></div><p><strong>Load the vessel by the numbers.</strong> Bronze is 88–92% copper and 8–12% tin. For 1 ingot that is 18 small copper ores and 2 small tin ores. <a href="#bench">Work out yours on the bench</a>.</p></li>
+<li><div class="slot"><i class="ico i-straw"></i></div><p><strong>Fire it in a pit kiln:</strong> a hole one block wide, your filled vessel, 8 straw, 8 logs, then light the top. It burns for about 8 hours and reaches 1400 °C.</p></li>
+<li><div class="slot"><i class="ico i-mold"></i></div><p><strong>Pour while it's liquid.</strong> Use the vessel, then put an empty mold in the middle slot. If the metal sets, heat the vessel again.</p></li>
+<li><div class="slot"><i class="ico i-propick"></i></div><p><strong>Most molds take 100 mB.</strong> Sword blades and mace heads take 200 mB. A plain ingot mold has a 1 in 10 chance of breaking, a fire clay one 1 in 100.</p></li>
+</ol></section>
+
+<section id="gravel"><h2>Gravel</h2>
+<p>In this pack, washing plain gravel gives metal nuggets, so you can start on copper before you find a vein. Any rock type works, with almost the same odds.</p>
+<div class="cards" id="gravels"></div>
+<p style="margin-top:16px"><strong>Pan it if you have the time.</strong> 64 gravel gives about 34 copper nuggets in a pan, enough for 3 ingots. A sluice gives about 10, but works without you.</p>
+<p><strong>Look for ore deposits too.</strong> These are special gravel blocks in rivers and lakes that hold copper, tin, gold or silver. Pan or sluice them the same way, and watch for piranhas.</p></section>
+
+<section id="where-to-dig"><h2>Where to dig</h2>
+<p>Each bar shows the heights where a vein can sit, from Y −80 on the left to Y 180 on the right. Deep veins are richer, but many leave no small ores on the surface, so you need a prospector's pick.</p>
+<div class="row" id="dig" style="margin-top:14px" role="group" aria-label="Metal"></div>
+<div class="dig" id="veins" aria-live="polite"></div>
+<div class="vein" aria-hidden="true"><span></span><span></span><div class="scale" id="scale"></div></div></section>
+
+<section id="heat"><h2>Heat</h2>
+<p>Everything in the vessel has to melt, so the hottest metal in the mix sets the temperature. A pit kiln is enough for all three bronzes. Nickel, iron and steel need a charcoal forge with bellows.</p>
+<div class="melt" id="heats"></div>
+<p style="margin-top:14px">Plain charcoal reaches 1350 °C and coal 1415 °C. The pack's quest book says bellows take a forge to 2000 °C. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
+
+<section id="washing"><h2>Pellets and briquets</h2>
+<p>Both are packed ore powder. 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
+<div class="row" id="chainmetal" style="margin-top:14px" role="group" aria-label="Metal"></div>
+<div class="row" id="chaingrade" style="margin-top:8px" role="group" aria-label="Ore grade"></div>
+<div class="cards" id="chain" aria-live="polite"></div>
+<p style="margin-top:16px" id="chainsum"></p>
+<p><strong>Wash your small ores.</strong> This pack halves them, so one melts to only 5 mB. Washed, it gives at least 10 mB. Bigger ores only gain a little extra, so melting them directly is fine.</p>
+<p>All 4 powders or pellets must come from the same ore, so malachite and native copper don't mix. To unpack, put one pellet or briquet alone in the grid and you get 4 back.</p></section>
+
+<section id="pieces"><h2>Other pieces</h2>
+<p>How to get everything else you can put in on the bench.</p>
+<div class="cards" id="others"></div></section>
+
+<section id="steel"><h2>Road to steel</h2><ol class="road" id="road"></ol></section>
+
+<section id="mistakes"><h2>Easy mistakes</h2>
+<ul style="padding-left:20px;margin:12px 0 0;display:grid;gap:8px">
+<li><strong>Melting before counting.</strong> Outside the range you get unknown metal, not a weaker alloy.</li>
+<li><strong>Trusting shiny gold.</strong> Pyrite has its own veins, far more common than gold, in the same rock. Look for small native gold nearby.</li>
+<li><strong>Putting ingots in a small vessel.</strong> They don't fit. Use nuggets there, or a crucible.</li>
+<li><strong>Mixing ores of one metal.</strong> Malachite and native copper melt the same but take separate slots, and a small vessel has only 4.</li>
+<li><strong>Believing "nothing found".</strong> A prospector's pick can miss a vein, but it never invents one. Better metals miss less.</li>
+<li><strong>Waiting for stainless steel.</strong> The pack turns off its alloy recipe.</li>
+</ul></section>
+<p id="next"></p>
+</div>
+</main>
+<footer>Fan-made, not official. Recipes, veins and temperatures were read from an installed copy of the pack with TerraFirmaCraft 3.2.22. Item icons come from TerraFirmaCraft (EUPL-1.2) and TFC Ore Washing (AFL-3.0).</footer>
+</div>
+<div id="tip" aria-hidden="true" hidden></div>
+<script>
+//<solver>
+// Read from the pack's files: TFC 3.2.22, Firmalife, TFC-IE and Ore Washing jars, plus KubeJS overrides.
+const ORE = {small:['Small ore',5],poor:['Poor ore',15],normal:['Normal ore',25],rich:['Rich ore',35],powder:['Powder',5],pellet:['Pellet',20],briquet:['Briquet',80],nugget:['Nugget',10],ingot:['Ingot',100]}
+const {nugget, ...NO_NUGGET} = ORE, INGOT = {ingot:ORE.ingot}, WORKED = {nugget, ingot:ORE.ingot}, STEEL = {nugget, bar:['Wootz bar',50], ingot:ORE.ingot}
+const METALS = {
+  copper:['Copper',1080,ORE], tin:['Tin',230,ORE], zinc:['Zinc',420,ORE], bismuth:['Bismuth',270,NO_NUGGET],
+  silver:['Silver',961,ORE], gold:['Gold',1060,ORE], nickel:['Nickel',1453,ORE], iron:['Cast iron',1535,ORE],
+  steel:['Steel',1540,STEEL], black_steel:['Black steel',1485,INGOT], black_bronze:['Black bronze',1070,INGOT],
+  bismuth_bronze:['Bismuth bronze',985,INGOT], sterling_silver:['Sterling silver',950,INGOT],
+  brass:['Brass',930,WORKED], rose_gold:['Rose gold',960,WORKED],
+  andesite:['Andesite',930,{rock:['Loose rock',10],gravel:['Gravel',25],cobble:['Cobble',35],raw:['Raw stone',70]}],
+  quartz:['Quartz',930,{dust:['Quartz dust',25]}], diamond:['Diamond',1535,{grit:['Diamond grit',100]}],
+  netherite:['Netherite',1535,{wire:['Wire',25],rod:['Rod',50],ingot:ORE.ingot}],
+}
+// Percent ranges, limits included.
+const ALLOYS = {
+  'Bronze':{copper:[88,92],tin:[8,12]},
+  'Bismuth bronze':{copper:[50,70],zinc:[20,30],bismuth:[10,20]},
+  'Black bronze':{copper:[50,70],silver:[10,25],gold:[10,25]},
+  'Brass':{copper:[88,92],zinc:[8,12]},
+  'Rose gold':{gold:[70,85],copper:[15,30]},
+  'Sterling silver':{silver:[60,80],copper:[20,40]},
+  'Weak steel':{steel:[50,70],nickel:[15,25],black_bronze:[15,25]},
+  'Weak red steel':{black_steel:[50,55],steel:[20,25],brass:[10,15],rose_gold:[10,15]},
+  'Weak blue steel':{black_steel:[50,55],steel:[20,25],bismuth_bronze:[10,15],sterling_silver:[10,15]},
+  'Constantan':{copper:[40,60],nickel:[40,60]},
+  'Electrum':{gold:[40,60],silver:[40,60]},
+  'Andesite alloy (zinc)':{andesite:[88,92],zinc:[8,12]},
+  'Andesite alloy (tin)':{andesite:[88,92],tin:[8,12]},
+  'Andesite alloy (iron)':{andesite:[88,92],iron:[8,12]},
+  'Iron quartz':{iron:[50,75],quartz:[25,50]},
+  'Diamond steel':{black_steel:[50,75],diamond:[25,50]},
+  'Nethersteel':{steel:[50,70],netherite:[20,30],silver:[10,20]},
+}
+const VESSELS = {small:{cap:3000,slots:4}, crucible:{cap:4000,slots:Infinity}}
+const UNIT = 5, STACK = 16, SLOT = 10000 // every amount is a multiple of 5 mB; SLOT makes fewer stacks beat fewer items
+
+const usable = (metal, vessel) => Object.entries(METALS[metal][2]).filter(([k]) => vessel !== 'small' || k !== 'ingot') // ingots are too big for a small vessel
+
+// Cheapest way to reach every amount of one metal from the pieces on hand.
+function reach(items, max) {
+  let cost = Array(max + 1).fill(Infinity); cost[0] = 0
+  const used = []
+  for (const [, mb, have] of items) {
+    const v = mb / UNIT, next = Array(max + 1).fill(Infinity), n = Array(max + 1).fill(0)
+    for (let u = 0; u <= max; u++) if (cost[u] < Infinity)
+      for (let c = 0; c <= have && u + c * v <= max; c++) {
+        const t = cost[u] + Math.ceil(c / STACK) * SLOT + c
+        if (t < next[u + c * v]) { next[u + c * v] = t; n[u + c * v] = c }
+      }
+    cost = next; used.push(n)
+  }
+  return {cost, take(u) {
+    const got = []
+    for (let i = items.length - 1; i >= 0; i--) { const c = used[i][u]; if (c) got.unshift([items[i][0], c]); u -= c * items[i][1] / UNIT }
+    return got
+  }}
+}
+
+// Smallest valid mix at or above the goal; failing that, the biggest one below it.
+function solve(alloy, vessel, goalMb, inv) {
+  const {cap, slots} = VESSELS[vessel], max = cap / UNIT, parts = Object.entries(ALLOYS[alloy])
+  const r = parts.map(([m]) => reach(usable(m, vessel).map(([k, [, mb]]) => [k, mb, inv[m]?.[k] || 0]), max))
+  const mix = T => {
+    let best = null
+    const go = (i, left, cost, amounts) => {
+      if (cost >= (best?.cost ?? (slots + 1) * SLOT)) return
+      const [lo, hi] = parts[i][1], a = Math.ceil(lo * T / 100), b = Math.min(left, Math.floor(hi * T / 100))
+      if (i === parts.length - 1) {
+        const c = cost + r[i].cost[left]
+        if (left >= a && left <= b && c < (best?.cost ?? (slots + 1) * SLOT)) best = {cost:c, amounts:[...amounts, left]}
+      } else for (let u = a; u <= b; u++) if (r[i].cost[u] < Infinity) go(i + 1, left - u, cost + r[i].cost[u], [...amounts, u])
+    }
+    go(0, T, 0, [])
+    return best && {total:T * UNIT, parts:best.amounts.map((u, i) => ({metal:parts[i][0], mb:u * UNIT, take:r[i].take(u)}))}
+  }
+  const goal = Math.min(max, goalMb / UNIT)
+  for (let T = goal; T <= max; T++) { const m = mix(T); if (m) return m }
+  for (let T = goal - 1; T > 0; T--) { const m = mix(T); if (m) return m }
+  return null
+}
+
+// What a pile of pieces melts into: an alloy or metal name, or null for unknown metal.
+function identify(mix) {
+  const mb = {}
+  for (const m in mix) for (const k in mix[m]) if (mix[m][k]) mb[m] = (mb[m] || 0) + mix[m][k] * METALS[m][2][k][1]
+  const metals = Object.keys(mb), total = metals.reduce((t, m) => t + mb[m], 0)
+  const name = metals.length === 1 ? METALS[metals[0]][0] : Object.keys(ALLOYS).find(a => {
+    const r = ALLOYS[a]
+    return Object.keys(r).length === metals.length && metals.every(m => r[m] && mb[m] * 100 >= r[m][0] * total && mb[m] * 100 <= r[m][1] * total)
+  }) || null
+  return {mb, total, name}
+}
+const slotsUsed = mix => Object.values(mix).flatMap(Object.values).reduce((t, n) => t + Math.ceil(n / STACK), 0)
+// mB range of one metal that still leaves a valid mix at this total. Amounts come in steps of 5.
+function share(recipe, m, total) {
+  const lo = L => Math.ceil(L[0] * total / 500) * 5, hi = L => Math.floor(L[1] * total / 500) * 5, others = recipe.filter(([x]) => x !== m), sum = f => others.reduce((t, [, L]) => t + f(L), 0), mine = recipe.find(([x]) => x === m)[1]
+  return [Math.max(lo(mine), total - sum(hi)), Math.min(hi(mine), total - sum(lo))]
+}
+//</solver>
+{
+const $ = id => document.getElementById(id), KEY = 'hr4-alloy', all = q => document.querySelectorAll(q)
+const HUE = {copper:'#c0683f',tin:'#93a9b3',zinc:'#bfc2ae',bismuth:'#6f978a',silver:'#cdd3de',gold:'#e8bd36',nickel:'#98996f',iron:'#7d7672',steel:'#858b93',black_steel:'#35353f',black_bronze:'#6a4462',bismuth_bronze:'#4c7a63',sterling_silver:'#d5c2ae',brass:'#cfa647',rose_gold:'#e58d74',andesite:'#8f8f8c',quartz:'#ece2d8',diamond:'#6fd9d3',netherite:'#5a4d50'}
+const ALLOY_HUE = {Constantan:'#c98a63',Electrum:'#e9d77a','Andesite alloy (zinc)':'#a9b0a4','Andesite alloy (tin)':'#a3aeb2','Andesite alloy (iron)':'#9b9995','Iron quartz':'#cbbdb4','Diamond steel':'#62b8bd',Nethersteel:'#6b4a4a'}
+const VEINS = [
+  ["copper","tetrahedrite",90,170,"any metamorphic",5,7,1],
+  ["copper","native_copper",40,130,"any igneous extrusive",5,24,1],
+  ["copper","malachite",40,130,"chalk, dolomite, limestone, marble",5,32,1],
+  ["copper","malachite",-30,70,"chalk, dolomite, limestone, marble",25,45,1],
+  ["copper","tetrahedrite",-30,70,"any metamorphic",25,40,1],
+  ["tin","cassiterite",80,180,"any igneous intrusive",25,5,1],
+  ["tin","cassiterite",-80,20,"any igneous intrusive",60,45,0],
+  ["zinc","sphalerite",40,130,"any igneous extrusive",5,30,1],
+  ["zinc","sphalerite",-80,20,"any igneous intrusive",60,45,0],
+  ["bismuth","bismuthinite",40,130,"any sedimentary",5,32,1],
+  ["bismuth","bismuthinite",-80,20,"any igneous intrusive",60,45,0],
+  ["silver","native_silver",90,180,"diorite, granite",5,15,1],
+  ["silver","native_silver",-80,20,"diorite, gneiss, granite, schist",60,25,0],
+  ["gold","native_gold",0,70,"any igneous extrusive, any igneous intrusive",25,90,1],
+  ["gold","native_gold",-80,20,"any igneous intrusive",60,50,0],
+  ["nickel","garnierite",-80,0,"any igneous intrusive",25,25,1],
+  ["nickel","garnierite",-80,0,"gabbro",60,20,0],
+  ["iron","hematite",10,90,"any igneous extrusive",25,45,1],
+  ["iron","magnetite",10,90,"any sedimentary",25,90,1],
+  ["iron","limonite",10,90,"any sedimentary",25,90,1],
+]
+// Tooltips: "Name|detail". Tinted icons share art, so they carry data-tip; the rest are named from their icon class.
+const NAMES = {small:'Small # ore', poor:'Poor # ore', normal:'Normal # ore', rich:'Rich # ore', bar:'Wootz steel bar', rock:'Loose #', raw:'Raw #', rocky_chunks:'Rocky # chunks', dirty_dust:'Dirty # dust'}
+const THINGS = {hammer:'Hammer|Any metal works', mold:'Ingot mold|Holds 100 mB', vessel:'Small vessel|4 slots, 3000 mB', crucible:'Crucible|9 slots, 4000 mB', straw:'Straw|8 for each pit kiln', propick:"Prospector's pick", bloomery:'Bloomery|Turns iron ore into blooms', wrought_iron:'Wrought iron ingot|100 mB', pig_iron:'Pig iron ingot|100 mB', red_steel:'Red steel ingot|100 mB', blue_steel:'Blue steel ingot|100 mB'}
+const cased = w => w[0].toUpperCase() + w.slice(1), listed = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' or ' + L.at(-1)
+function itemTip(m, k) {
+  const name = m === 'iron' && k !== 'ingot' ? 'iron' : METALS[m][0].toLowerCase(), mb = METALS[m][2][k]?.[1] ?? (k === 'rod' ? 50 : 0)
+  const ores = ORE[k] && !['nugget', 'ingot'].includes(k) ? [...new Set(VEINS.filter(v => v[0] === m).map(v => v[1].replace('_', ' ')))] : []
+  return cased((NAMES[k] || '# ' + k).replace('#', name)) + '|' + (mb ? mb + ' mB' : '') + (ores.length ? '. From ' + listed(ores) : '')
+}
+function iconTip(e) {
+  if (e.dataset.tip) return e.dataset.tip
+  const c = [...e.classList].find(x => x.startsWith('i-')).slice(2), [a, b] = c.split('-')
+  return THINGS[b || a] || (a === 'ore' ? cased(b) : a === 'ingot' ? (METALS[b] ? itemTip(b, 'ingot') : cased(b.replace(/_/g, ' ')) + ' ingot|100 mB') : itemTip(a, b))
+}
+const tint = (hue, shape = 'ingot-silver', tip = '') => `<i class="ico tint i-${shape}" data-tip="${tip}" data-mask style="background-color:${hue}"></i>`
+const ingot = m => { const f = m === 'iron' ? 'cast_iron' : m; return HUE[m] && !['andesite', 'quartz', 'diamond', 'netherite'].includes(m) ? `<i class="ico i-ingot-${f}"></i>` : tint(HUE[m], undefined, itemTip(m, 'ingot')) }
+const icon = (m, k) => k === 'ingot' ? ingot(m) : k === 'nugget' ? `<span class="mini" data-tip="${itemTip(m, k)}">${ingot(m)}</span>`
+  : ['bar', 'rod', 'wire'].includes(k) ? tint(HUE[m], 'rod', itemTip(m, k)) : ['dust', 'grit'].includes(k) ? tint(HUE[m], 'silver-powder', itemTip(m, k)) : `<i class="ico i-${m}-${k}"></i>`
+const alloyKey = a => a.toLowerCase().replace(/ /g, '_')
+const alloyIcon = a => ALLOY_HUE[a] ? tint(ALLOY_HUE[a], undefined, a) : `<i class="ico i-ingot-${alloyKey(a)}"></i>`
+const masks = () => all('[data-mask]').forEach(e => { const u = getComputedStyle(e).backgroundImage; e.style.webkitMaskImage = e.style.maskImage = u; e.removeAttribute('data-mask') })
+const int = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(+v) || lo))
+const cap = () => VESSELS[s.vessel].cap, plural = n => `${n} ingot${n === 1 ? '' : 's'}`
+const amount = mb => mb < 100 ? `${mb} mB` : plural(Math.floor(mb / 100)) + (mb % 100 ? ` + ${mb % 100} mB` : '')
+
+const fits = a => Object.keys(ALLOYS[a]).every(m => usable(m, 'small').length) // some metals only come as ingots, which need a crucible
+const FRESH = {alloy:'Bronze', vessel:'small', goal:4, step:1, inv:{}, mix:{}}
+let s, last = null, out = null, busy = false, note = '', openMetal, openFor
+
+const move = (from, to, m, k, n) => { (from[m] ??= {})[k] = (from[m][k] || 0) - n; (to[m] ??= {})[k] = (to[m][k] || 0) + n }
+const pullOut = () => { for (const m in s.mix) for (const k in s.mix[m]) move(s.mix, s.inv, m, k, s.mix[m][k]); s.mix = {} }
+// How many of a piece still fit, by volume and, in a vessel, by slots.
+function room(m, k, want) {
+  let n = Math.min(want, s.inv[m]?.[k] || 0, Math.floor((cap() - identify(s.mix).total) / METALS[m][2][k][1]))
+  const have = s.mix[m]?.[k] || 0
+  while (n > 0 && slotsUsed({...s.mix, [m]:{...s.mix[m], [k]:have + n}}) > VESSELS[s.vessel].slots) n--
+  return n
+}
+function source(t) {
+  if (s.vessel === 'small' && t <= 1400) return 'Pit kiln works'
+  return t <= 1350 ? 'Charcoal works' : t <= 1415 ? 'Needs coal' : 'Needs bellows'
+}
+
+function drawBench() {
+  const recipe = Object.entries(ALLOYS[s.alloy]), now = identify(s.mix), need = Math.max(...recipe.map(([m]) => METALS[m][1])), slots = VESSELS[s.vessel].slots
+  all('#alloys button').forEach(b => { const on = b.dataset.a === s.alloy; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 })
+  all('[data-v]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === s.vessel); b.disabled = busy || (b.dataset.v === 'small' && !fits(s.alloy)) })
+  all('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === s.step))
+  $('needt').textContent = need + ' °C'; $('source').textContent = source(need)
+  $('tube').style.setProperty('--need', need / 20); $('tube').style.setProperty('--t', busy ? need / 20 : 4)
+  $('pot').className = `pot ${s.vessel}${busy ? ' hot' : ''}`
+  $('pot').innerHTML = recipe.map(([m]) => `<i style="height:${(now.mb[m] || 0) / cap() * 100}%;background-color:${HUE[m]}${now.mb[m] ? '' : ';border:0'}"></i>`).join('') + `<span>${now.total} of ${cap()} mB</span>`
+  const stacks = recipe.flatMap(([m]) => Object.entries(s.mix[m] || {}).flatMap(([k, n]) => s.vessel === 'crucible' ? (n ? [[m, k, n]] : []) : Array.from({length:Math.ceil(n / STACK)}, (_, i) => [m, k, Math.min(STACK, n - i * STACK)])))
+  const shown = Math.max(s.vessel === 'small' ? 4 : 9, stacks.length)
+  $('slots').className = s.vessel
+  $('slots').innerHTML = Array.from({length:shown}, (_, i) => { const p = stacks[i]
+    return p ? `<button class="slot" ${busy ? 'disabled' : ''} data-m="${p[0]}" data-k="${p[1]}" data-c="${p[2]}" aria-label="Take out ${METALS[p[0]][0]} ${METALS[p[0]][2][p[1]][0]}, ${p[2]} in slot">${icon(p[0], p[1])}<span class="count">${p[2]}</span></button>` : '<div class="slot" style="cursor:default"></div>' }).join('')
+  $('slotnote').textContent = s.vessel === 'small' ? 'Click a slot to take pieces out.' : (fits(s.alloy) ? '' : 'This one needs ingots, so only a crucible works. ') + 'Click a slot to take pieces out. In game, keep feeding the crucible as pieces melt.'
+  const good = now.name && ALLOYS[now.name]
+  $('outslot').innerHTML = out && !now.total ? alloyIcon(out.name) + `<span class="count">${Math.floor(out.total / 100)}</span>` : good ? alloyIcon(now.name) : ''
+  $('made').textContent = busy ? 'Melting…' : out && !now.total ? `Made ${amount(out.total)}` : !now.total ? 'Empty' : now.name || 'Unknown metal'
+  $('why').textContent = busy ? '' : out && !now.total ? out.name + (METALS[alloyKey(out.name)] ? ', added to your pieces for later alloys.' : '.')
+    : !now.total ? (recipe.some(([m]) => Object.values(s.inv[m] || {}).some(n => n)) ? 'Click pieces below, or let me fill it.' : 'Enter the pieces you have below.') : good ? amount(now.total) + ' when melted.' : now.name ? 'Only one metal so far.' : 'Get every mark into the green.'
+  $('melt').disabled = busy || !good; $('empty').disabled = busy || !now.total; $('undo').disabled = busy || !last; $('fill').disabled = busy
+  const low = recipe.some(([m, [lo]]) => (now.mb[m] || 0) / now.total * 100 < lo)
+  $('bars').innerHTML = recipe.map(([m, [lo, hi]]) => {
+    const mb = now.mb[m] || 0, p = now.total ? mb / now.total * 100 : 0, rest = now.total - mb
+    const a = Math.ceil(lo * rest / (100 - lo) / 5) * 5 - mb, z = mb - Math.floor(hi * rest / (100 - hi) / 5) * 5
+    const say = !now.total ? share(recipe, m, s.goal * 100).filter((x, i, L) => !i || x !== L[0]).join('–') + ` mB for ${plural(s.goal)}` : p < lo ? `Add ${a} mB` : p > hi ? (!rest ? 'Add the others' : low ? 'Too much' : `Take out ${z} mB`) : 'In range'
+    return `<div class="metal"><span><strong>${METALS[m][0]}</strong> ${now.total ? +p.toFixed(1) + '%, ' : ''}needs ${lo}–${hi}%</span><p>${say}</p><div class="bar"><i style="left:${lo}%;width:${hi - lo}%"></i>${now.total ? `<b style="left:${p}%"></b>` : ''}</div></div>` }).join('')
+  $('fillnote').textContent = note
+  all('#inv .slot').forEach(b => { const {m, k} = b.dataset, n = s.inv[m]?.[k] || 0; b.disabled = busy || !n || !ALLOYS[s.alloy][m] || !usable(m, s.vessel).some(([u]) => u === k); const i = $(`${m}-${k}`); i.disabled = busy; if (document.activeElement !== i) i.value = n || '' })
+  all('#metals small').forEach(e => e.textContent = Object.entries(METALS[e.dataset.m][2]).reduce((t, [k, [, mb]]) => t + mb * (s.inv[e.dataset.m]?.[k] || 0), 0) + ' mB')
+  masks()
+  try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {}
+}
+function draw() {
+  if (!fits(s.alloy)) s.vessel = 'crucible'
+  $('goal').max = cap() / 100; s.goal = int(s.goal, 1, cap() / 100); $('goal').value = s.goal
+  const recipe = Object.keys(ALLOYS[s.alloy])
+  if (openFor !== s.alloy) { openFor = s.alloy; openMetal = recipe[0] }
+  const m = openMetal, needed = recipe.includes(m)
+  $('metals').innerHTML = recipe.map(x => `<button data-m="${x}" data-tip="${METALS[x][0]}|Melts at ${METALS[x][1]} °C" aria-pressed="${x === m}">${icon(x, METALS[x][2].ingot ? 'ingot' : Object.keys(METALS[x][2])[0])}<span>${METALS[x][0]}<small data-m="${x}"></small></span></button>`).join('')
+    + `<select aria-label="Other metals"><option value="">Other metals</option>${Object.keys(METALS).filter(x => !recipe.includes(x)).map(x => `<option value="${x}" ${x === m ? 'selected' : ''}>${METALS[x][0]}</option>`).join('')}</select>`
+  $('inv').innerHTML = (needed ? '' : `<p>${s.alloy} doesn't use ${METALS[m][0].toLowerCase()}, but you can enter what you have for later.</p>`) + Object.entries(METALS[m][2]).map(([k, [name, mb]]) =>
+    `<div class="cell"><button class="slot" data-m="${m}" data-k="${k}" aria-label="Put in ${METALS[m][0]} ${name}">${icon(m, k)}</button><label for="${m}-${k}">${name}<br>${s.vessel === 'small' && k === 'ingot' ? 'Crucible only' : mb + ' mB'}</label><input type="number" min="0" inputmode="numeric" placeholder="0" id="${m}-${k}" data-m="${m}" data-k="${k}"></div>`).join('') + helpFor(m)
+  drawBench()
+}
+function helpFor(m) {
+  const name = METALS[m][0].toLowerCase(), a = Object.keys(ALLOYS).find(x => alloyKey(x) === m)
+  if (a) return `<p>You alloy this one yourself. <button class="b" data-go="${a}">Make ${name}</button></p>`
+  return VEINS.some(v => v[0] === m) ? `<p><a href="#where-to-dig" data-find="${m}">Where to find ${m === 'iron' ? 'iron' : name}</a></p>` : `<p><a href="${m.includes('steel') ? '#steel' : '#pieces'}">How to get ${name}</a></p>`
+}
+const change = f => { last = structuredClone(s); out = null; note = ''; f(); }
+
+$('alloys').innerHTML = Object.keys(ALLOYS).map(a => `<button role="radio" data-a="${a}" data-tip="${a}|${cased(Object.entries(ALLOYS[a]).map(([m, [lo, hi]]) => `${METALS[m][0].toLowerCase()} ${lo}–${hi}%`).join(', '))}">${alloyIcon(a)}${a}</button>`).join('')
+const choose = a => { if (busy || a === s.alloy) return; change(() => { pullOut(); s.alloy = a }); draw() }
+$('alloys').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.a) }
+$('alloys').onkeydown = e => { const d = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[e.key]; if (!d) return; e.preventDefault(); const L = Object.keys(ALLOYS), a = L[(L.indexOf(s.alloy) + d + L.length) % L.length]; choose(a); document.querySelector(`[data-a="${a}"]`).focus() }
+all('[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v === s.vessel) return; change(() => { pullOut(); s.vessel = b.dataset.v }); draw() })
+all('[data-n]').forEach(b => b.onclick = () => { s.step = +b.dataset.n; drawBench() })
+$('metals').onclick = e => { const b = e.target.closest('button'); if (b) { openMetal = b.dataset.m; draw(); document.querySelector(`#metals [data-m="${openMetal}"]`).focus() } }
+$('metals').onchange = e => { openMetal = e.target.value || Object.keys(ALLOYS[s.alloy])[0]; draw(); document.querySelector('#metals select').focus() }
+$('inv').onclick = e => { const {go, find} = e.target.dataset; if (go) return choose(go); if (find) { dig = find; drawDig(); nameSlots(); return } const b = e.target.closest('.slot'); if (!b) return
+  const {m, k} = b.dataset, n = room(m, k, e.shiftKey ? STACK : s.step)
+  if (n) change(() => move(s.inv, s.mix, m, k, n)); else note = s.vessel === 'small' ? 'No room: the vessel has 4 slots of 16 and holds 3000 mB.' : 'The crucible is full.'
+  drawBench() }
+$('inv').oninput = ({target:t}) => { last = null; out = null; note = ''; (s.inv[t.dataset.m] ??= {})[t.dataset.k] = int(t.value, 0, 9999); drawBench() }
+$('slots').onclick = e => { const b = e.target.closest('button'); if (b) { change(() => move(s.mix, s.inv, b.dataset.m, b.dataset.k, Math.min(e.shiftKey ? STACK : s.step, +b.dataset.c))); drawBench() } }
+$('empty').onclick = () => { change(pullOut); drawBench() }
+$('undo').onclick = () => { s = last; last = null; out = null; note = ''; draw() }
+$('clear').onclick = () => { if (!busy) { change(() => { s.inv = {}; s.mix = {} }); draw() } }
+$('goal').oninput = e => { s.goal = int(e.target.value, 1, cap() / 100); note = ''; drawBench() }
+$('goal').onchange = () => { $('goal').value = s.goal; drawBench() }
+$('fill').onclick = () => {
+  change(pullOut)
+  const want = s.goal * 100, m = solve(s.alloy, s.vessel, want, s.inv)
+  if (m) for (const p of m.parts) for (const [k, n] of p.take) move(s.inv, s.mix, p.metal, k, n)
+  if (!m || m.total < want) {
+    const have = x => usable(x, s.vessel).reduce((t, [k, [, mb]]) => t + mb * ((s.inv[x]?.[k] || 0) + (s.mix[x]?.[k] || 0)), 0), recipe = Object.entries(ALLOYS[s.alloy])
+    const short = recipe.map(([x, [lo]]) => [METALS[x][0].toLowerCase(), Math.ceil((lo * want / 100 - have(x)) / 5) * 5]).filter(x => x[1] > 0), total = recipe.reduce((t, [x]) => t + have(x), 0)
+    note = (m ? 'This is the most you can make. ' : 'No valid mix from these pieces. ') + (short.length ? `For ${s.goal} you need at least ${short.map(([n, mb]) => `${mb} mB more ${n}`).join(', ')}.` : total < want ? `${plural(s.goal)} take${s.goal === 1 ? 's' : ''} ${want} mB and you have ${total} mB in all.` : `The sizes you have don't add up to ${s.goal}${s.vessel === 'small' ? ' in 4 slots' : ''}.`)
+  }
+  drawBench()
+}
+$('melt').onclick = () => {
+  const r = identify(s.mix), before = structuredClone(s)
+  out = null; note = ''; busy = true; drawBench()
+  setTimeout(() => {
+    busy = false; last = before; s.mix = {}; out = {name:r.name, total:r.total}
+    const k = alloyKey(r.name); if (METALS[k]) (s.inv[k] ??= {}).ingot = (s.inv[k].ingot || 0) + Math.floor(r.total / 100)
+    drawBench()
+  }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700)
+}
+
+// guide
+const pct = y => (y + 80) / 260 * 100
+let dig = 'tin'
+$('dig').innerHTML = [...new Set(VEINS.map(v => v[0]))].map(m => `<button class="b" data-d="${m}">${m === 'iron' ? 'Iron' : METALS[m][0]}</button>`).join('')
+$('scale').innerHTML = [-80, 0, 63, 120].map(y => `<span style="left:${pct(y)}%">${y === 63 ? 'Y 63 sea' : 'Y ' + String(y).replace('-', '−')}</span>`).join('')
+function drawDig() {
+  all('[data-d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === dig))
+  $('veins').innerHTML = VEINS.filter(v => v[0] === dig).map(([m, ore, lo, hi, rock, rich, rare, sign]) => `<div class="vein"><i class="ico ${['malachite', 'tetrahedrite', 'limonite', 'magnetite'].includes(ore) ? 'i-ore-' + ore : `i-${m}-normal`}"></i><p><strong>${(ore[0].toUpperCase() + ore.slice(1)).replace('_', ' ')}</strong>, ${rich}% rich ore. In ${rock}. ${sign ? 'Leaves small ores on the surface.' : 'No small ores on the surface.'}</p><div class="y"><i style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%;background:${HUE[m]}"></i><span style="left:calc(${pct(lo)}% + 8px)">${String(lo).replace('-', '−')} to ${hi}</span></div></div>`).join('')
+}
+$('dig').onclick = e => { const b = e.target.closest('button'); if (b) { dig = b.dataset.d; drawDig(); nameSlots() } }
+drawDig()
+$('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" title="${t} °C"></i></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln 1400 °C</span></b><b style="left:100%"><span>Forge with bellows 2000 °C</span></b></div>'
+const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span class="count">${n}</span>` : ''}</div>`
+const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
+const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`
+const pic = c => `<i class="ico i-${c}"></i>`
+const CHUNKS = {small:2, poor:3, normal:5, rich:7}
+// Screen readers get the same names for the guide's pictures.
+const nameSlots = () => all('#guide-page .slot, .vein .ico').forEach(e => { const i = e.matches('.ico') ? e : e.querySelector('[data-tip], .ico'); if (i) { e.setAttribute('role', 'img'); e.setAttribute('aria-label', iconTip(i).split('|')[0] + (e.querySelector('.count') ? ', ' + e.querySelector('.count').textContent : '')) } })
+let chainMetal = 'copper', grade = 'small'
+$('chainmetal').innerHTML = Object.keys(METALS).filter(m => METALS[m][2].briquet).map(m => `<button class="b" data-cm="${m}">${m === 'iron' ? 'Iron' : METALS[m][0]}</button>`).join('')
+$('chaingrade').innerHTML = Object.keys(CHUNKS).map(g => `<button class="b" data-cg="${g}">${ORE[g][0]}</button>`).join('')
+function drawChain() {
+  const m = chainMetal, n = CHUNKS[grade], i = k => pic(`${m}-${k}`), four = k => table(i(k), i(k), '', i(k), i(k)), ores = Math.ceil(16 / n)
+  all('[data-cm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cm === m)); all('[data-cg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cg === grade))
+  $('chain').innerHTML = [
+    ['Break the ore', table(i(grade), pic('hammer')), 'Craft', box(i('rocky_chunks'), n), `Any hammer works, and it stays in the grid but wears down. This grade gives ${n} rocky chunks.`],
+    ['Wash the chunks', box(i('rocky_chunks')), 'Sluice', box(i('chunks')), 'One clean chunk each. A Create fan blowing through water works too.'],
+    ['Grind them', box(i('chunks')), 'Quern', box(i('dirty_dust')), 'One dirty dust each. 4 dirty piles, the leftovers from washing, also craft into 1.'],
+    ['Wash the dust', box(i('dirty_dust')), 'Sluice', box(i('powder')), 'One powder each, worth 5 mB, with a 1 in 4 chance of a dirty pile back.'],
+    ['Pellet', four('powder'), 'Craft', box(i('pellet')), '4 powder, anywhere in the grid. Worth 20 mB.'],
+    ['Briquet', four('pellet'), 'Craft', box(i('briquet')), '4 pellets, anywhere in the grid. Worth 80 mB.'],
+  ].map(card).join('')
+  nameSlots()
+  $('chainsum').innerHTML = `<strong>One briquet takes 16 powder, so ${ores} ${ORE[grade][0].toLowerCase()}s are enough.</strong> A full ingot is 1 briquet and 1 pellet.`
+}
+$('chainmetal').onclick = e => { const b = e.target.closest('button'); if (b) { chainMetal = b.dataset.cm; drawChain() } }
+$('chaingrade').onclick = e => { const b = e.target.closest('button'); if (b) { grade = b.dataset.cg; drawChain() } }
+drawChain()
+const gravel = '<i class="ico i-andesite-gravel" data-tip="Gravel|Any rock type"></i>'
+$('gravels').innerHTML = [
+  ['Pan', box(gravel), 'Pan', box(icon('copper', 'nugget')), 'Use a fired ceramic pan on a gravel block, then stand in water and hold use. 100 gravel gives about 54 copper, 2 gold and 2 silver nuggets.'],
+  ['Sluice', box(gravel), 'Sluice', box(icon('copper', 'nugget')), 'Drop gravel into the water flowing through a sluice. 100 gravel gives about 16 copper, 2 gold and 2 silver nuggets.'],
+].map(card).join('')
+const rod = m => icon(m, 'rod')
+$('others').innerHTML = [
+  ['Ingot', box(pic('mold')), 'Pour 100 mB', box(ingot('copper')), 'Fill an ingot mold with molten metal and let it cool.'],
+  ['Rod', box(ingot('copper')), 'Anvil', box(rod('copper'), 2), 'You need rods to make nuggets. Each is worth 50 mB.'],
+  ['Nugget', box(rod('copper')), 'Create saw, 4 cuts', box(icon('copper', 'nugget'), 5), 'This pack removes the usual recipe that turns an ingot into 9 nuggets.'],
+  ['Powder from a nugget', table(icon('copper', 'nugget'), pic('hammer')), 'Craft', box(pic('copper-powder'), 2), 'Only for copper, silver and gold.'],
+  ['Wootz bar', box(ingot('steel')), 'Anvil', box(icon('steel', 'bar')), 'Work a high carbon steel ingot. The bar is worth 50 mB, and two weld into a steel ingot.'],
+  ['Loose andesite', table(pic('andesite-cobble')), 'Craft', box(pic('andesite-rock'), 4), 'Break cobble up before melting: 4 rocks give 40 mB, but the block gives only 35.'],
+  ['Andesite gravel', box(pic('andesite-gravel')), 'Dig', box(pic('andesite-gravel')), 'There is no recipe for it, so dig it where the rock is andesite. Each block melts to 25 mB, but 1 in 10 drops flint instead.'],
+  ['Raw andesite', box(pic('andesite-raw')), 'Mine', box(pic('andesite-raw')), 'Clear every block around it first and it drops whole, worth 70 mB. Otherwise you get 1 to 4 loose rocks.'],
+  ['Quartz dust', box(tint(HUE.quartz, 'silver-normal', 'Quartz')), 'Millstone', box(icon('quartz', 'dust')), 'Mill quartz. There is a 1 in 10 chance of a second dust, or 1 in 4 with crushing wheels.'],
+  ['Diamond grit', box(tint(HUE.diamond, 'silver-powder', 'Diamond powder|From kimberlite')), 'Fan and water', box(icon('diamond', 'grit')), 'Grind kimberlite in a quern for diamond powder, then wash it with a Create fan. An Immersive Engineering crusher also turns a diamond into 1 grit.'],
+  ['Netherite rod and wire', box(ingot('netherite')), 'Tier 5 anvil', box(rod('netherite'), 2), 'One ingot makes 2 rods. Work a rod again for 2 wires.'],
+].map(card).join('')
+$('road').innerHTML = [
+  ['i-bloomery', 'Bloomery', 'Craft it from 8 double sheets of any bronze. That is 32 ingots, so save up.'],
+  ['i-ingot-wrought_iron', 'Wrought iron', 'Drop iron ore, pellets or briquets in the top with charcoal powder. In this pack each bloom takes 100 mB of iron and 1 charcoal powder, over 15 hours. Then work the bloom twice on an anvil.'],
+  ['i-crucible', 'Crucible and blast furnace', 'The crucible is fired fire clay: kaolinite powder, graphite powder and clay. The furnace is a crucible plus 8 wrought iron sheets. It also needs a chimney of fire bricks lined with wrought iron sheets, a tuyere and bellows.'],
+  ['i-ingot-pig_iron', 'Pig iron', 'Feed the furnace equal numbers of iron pieces and flux, plus charcoal. Catch the pig iron in the crucible and cast it.'],
+  ['i-ingot-steel', 'Steel', 'Work pig iron into high carbon steel, then work that again. This pack gives you a wootz steel bar worth half an ingot, so weld two bars together. Each steel ingot costs 2 pig iron.'],
+  ['i-ingot-black_steel', 'Black steel', 'Alloy weak steel, weld it to a pig iron ingot, then work the result.', 'Weak steel'],
+  ['i-ingot-red_steel', 'Red steel', 'Alloy weak red steel, weld it to a black steel ingot, then work the result.', 'Weak red steel'],
+  ['i-ingot-blue_steel', 'Blue steel', 'Alloy weak blue steel, weld it to a black steel ingot, then work the result.', 'Weak blue steel'],
+].map(([i, h, t, a]) => `<li><div class="slot"><i class="ico ${i}"></i></div><div><h3>${h}</h3><p>${t}</p>${a ? `<button class="b" data-go="${a}" style="margin-top:8px">Open ${a.toLowerCase()} on the bench</button>` : ''}</div></li>`).join('')
+$('road').onclick = e => { const a = e.target.dataset.go; if (a) { choose(a); location.hash = 'bench' } }
+
+nameSlots()
+
+// tooltips
+const tipBox = $('tip'), TIP_DELAY = 500
+let tipTimer, tipSpot = null, tipAt
+const spotOf = t => t?.closest?.('[data-tip], .slot, .vein .ico') || (t?.matches?.('.cell') ? t : null)
+const hideTip = () => { clearTimeout(tipTimer); tipBox.hidden = true }
+function showTip(t, x, y) {
+  clearTimeout(tipTimer)
+  const spot = spotOf(t)
+  const i = spot && (spot.matches('[data-tip], .ico') ? spot : spot.querySelector('[data-tip], .ico'))
+  if (tipBox.hidden = !i) return
+  const [name, more = ''] = iconTip(i).split('|')
+  tipBox.innerHTML = `${name}<small>${more}</small>`
+  if (x === undefined) { const b = spot.getBoundingClientRect(); x = b.left - 16; y = b.bottom + 24 }
+  const w = tipBox.offsetWidth + 8, h = tipBox.offsetHeight + 8
+  tipBox.style.transform = `translate(${Math.max(8, Math.min(x + 16, innerWidth - w))}px,${y - 16 + h > innerHeight ? Math.max(8, y - h - 12) : Math.max(8, y - 16)}px)`
+}
+// The mouse waits before a tooltip opens; taps and keyboard focus don't.
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return
+  const spot = spotOf(e.target); tipAt = [e.clientX, e.clientY]
+  if (spot === tipSpot) { if (!tipBox.hidden) showTip(spot, ...tipAt); return }
+  hideTip(); tipSpot = spot
+  if (spot) tipTimer = setTimeout(() => { if (spot.isConnected) showTip(spot, ...tipAt) }, TIP_DELAY)
+})
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') showTip(e.target.closest('button') ? null : e.target, e.clientX, e.clientY) })
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { hideTip(); tipSpot = null } })
+addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) showTip(e.target) })
+addEventListener('focusout', hideTip)
+addEventListener('scroll', () => { hideTip(); tipSpot = null }, {passive:true})
+addEventListener('keydown', e => { if (e.key === 'Escape') hideTip() })
+
+const chapters = [...all('#guide-page section')]
+let chapter = chapters[0]
+function route() {
+  const id = location.hash.slice(1), hit = chapters.find(c => c.id === id), g = id === 'guide' || !!hit
+  chapter = hit || chapter
+  $('guide-page').hidden = !g; $('bench-page').hidden = g
+  chapters.forEach(c => c.hidden = c !== chapter)
+  all('.chap a').forEach(a => a.hash === '#' + chapter.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
+  const next = chapters[chapters.indexOf(chapter) + 1]
+  $('next').innerHTML = next ? `<a href="#${next.id}">Next: ${next.querySelector('h2').textContent}</a>` : '<a href="#bench">Back to the bench</a>'
+  all('.tabs a').forEach(a => a.hash === (g ? '#guide' : '#bench') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
+  scrollTo(0, 0)
+}
+addEventListener('hashchange', route)
+
+function start(old) {
+  let kept = old?.alloy && old
+  if (!kept) try { kept = JSON.parse(localStorage.getItem(KEY)) } catch {}
+  s = ALLOYS[kept?.alloy] && VESSELS[kept.vessel] && kept.inv ? {step:1, mix:{}, ...kept} : FRESH
+  draw(); route()
+}
+const hot = window.claude?.hot
+hot?.snapshot?.(() => s)
+hot?.ready ? hot.ready(start) : start(hot?.data)
+}
+</script>
+</body>
+</html>

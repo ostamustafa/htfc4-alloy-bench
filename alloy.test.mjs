@@ -1,0 +1,57 @@
+// node alloy.test.mjs : checks the solver inside index.html
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert'
+const src = readFileSync(new URL('index.html', import.meta.url), 'utf8').split('//<solver>')[1].split('//</solver>')[0]
+const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share}')()
+let seed = 7; const rnd = n => (seed = seed * 48271 % 2147483647) % n
+let slowest = 0, hit = 0
+const check = (alloy, vessel, goal, inv) => {
+  const t = performance.now(), m = solve(alloy, vessel, goal, inv); slowest = Math.max(slowest, performance.now() - t)
+  if (!m) return m
+  hit++
+  let sum = 0, slots = 0
+  for (const p of m.parts) {
+    const mb = p.take.reduce((a, [k, n]) => { assert(n <= inv[p.metal][k]); slots += Math.ceil(n / 16); return a + n * METALS[p.metal][2][k][1] }, 0)
+    assert.equal(mb, p.mb); sum += mb
+    const [lo, hi] = ALLOYS[alloy][p.metal]; assert(mb * 100 >= lo * m.total && mb * 100 <= hi * m.total)
+  }
+  assert.equal(sum, m.total); assert(sum <= VESSELS[vessel].cap); assert(slots <= VESSELS[vessel].slots)
+  // the bench must recognise what the solver filled in, and agree on slots
+  const mix = Object.fromEntries(m.parts.map(p => [p.metal, Object.fromEntries(p.take)])), id = identify(mix)
+  assert.equal(id.name, alloy); assert.equal(id.total, m.total); assert.equal(slotsUsed(mix), slots)
+  return m
+}
+// every alloy, random stocks, both vessels
+for (const a in ALLOYS) for (const v in VESSELS) for (let i = 0; i < 6; i++) {
+  const inv = {}; for (const m in ALLOYS[a]) { inv[m] = {}; for (const k in METALS[m][2]) inv[m][k] = rnd(30) }
+  check(a, v, (1 + rnd(20)) * 100, inv)
+}
+// against brute force on small bronze stocks
+for (let i = 0; i < 300; i++) {
+  const inv = {copper:{small:rnd(5),normal:rnd(7),rich:rnd(4)}, tin:{small:rnd(4),poor:rnd(3)}}, goal = (1 + rnd(3)) * 100, ok = []
+  for (let a = 0; a <= inv.copper.small; a++) for (let b = 0; b <= inv.copper.normal; b++) for (let c = 0; c <= inv.copper.rich; c++)
+    for (let d = 0; d <= inv.tin.small; d++) for (let e = 0; e <= inv.tin.poor; e++) {
+      const cu = a*5+b*25+c*35, sn = d*5+e*15, T = cu + sn, slots = [a,b,c,d,e].filter(Boolean).length
+      if (T && slots <= 4 && sn*100 >= 8*T && sn*100 <= 12*T) ok.push(T)
+    }
+  const up = ok.filter(T => T >= goal), want = up.length ? Math.min(...up) : ok.length ? Math.max(...ok) : undefined
+  assert.equal(check('Bronze', 'small', goal, inv)?.total, want)
+}
+assert.equal(solve('Bronze', 'small', 100, {}), null)
+// amounts shown for a goal: exactly the ones some valid mix can use
+for (const a in ALLOYS) for (const total of [100, 300, 400, 700]) {
+  const recipe = Object.entries(ALLOYS[a]), seen = recipe.map(() => [])
+  const go = (i, left, got) => {
+    if (i === recipe.length) { if (!left) got.forEach((u, j) => seen[j].push(u)); return }
+    for (let u = 0; u <= left; u += 5) if (u * 100 >= recipe[i][1][0] * total && u * 100 <= recipe[i][1][1] * total) go(i + 1, left - u, [...got, u])
+  }
+  go(0, total, [])
+  recipe.forEach(([m], i) => assert.deepEqual(share(recipe, m, total), [Math.min(...seen[i]), Math.max(...seen[i])], `${a} ${m} ${total}`))
+}
+assert.equal(identify({copper:{normal:3}, tin:{normal:1}}).name, null)
+assert.equal(identify({copper:{normal:4}, tin:{small:0}}).name, 'Copper')
+assert.equal(identify({}).total, 0)
+assert(!usable('steel', 'small').some(([k]) => k === 'ingot'))
+// worst case: large stock that can never satisfy the recipe
+check('Weak blue steel', 'crucible', 4000, {black_steel:{ingot:40},steel:{ingot:40,nugget:400},bismuth_bronze:{ingot:40},sterling_silver:{ingot:1}})
+console.log(`ok, ${hit} mixes checked, slowest ${slowest.toFixed(0)} ms`)
