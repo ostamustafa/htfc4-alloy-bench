@@ -151,7 +151,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
   <div class="bar2"><h2>Your pieces</h2><div class="row" role="group" aria-label="Pieces moved per click"><span>Each click moves</span><button class="b" data-n="1">1</button><button class="b" data-n="4">4</button><button class="b" data-n="16">16</button></div><button class="b" id="clear">Clear counts</button></div>
   <div id="metals" role="group" aria-label="Metal"></div>
   <div class="clay" id="inv"></div>
-  <p style="margin-top:10px;font-size:15px">Type how many you have, then click a piece to drop it in.<span class="mouse"> Hold Shift to move a stack of 16.</span></p>
+  <p style="margin-top:10px;font-size:15px">Type how many you have, then click a piece to drop it in. Poor, normal and rich ore won't melt in this pack, so clicking those washes and packs them instead.<span class="mouse"> Hold Shift to move a stack of 16.</span></p>
 </div>
 </main>
 
@@ -164,7 +164,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <ol class="steps">
 <li><div class="slot"><i class="ico i-copper-small"></i></div><p><strong>Pick up small ores.</strong> They lie on the ground within about 15 blocks sideways of a vein, so write down where you found them.</p></li>
 <li><div class="slot"><i class="ico i-vessel"></i></div><p><strong>Make a small vessel and molds</strong> from clay, and fire them in a pit kiln.</p></li>
-<li><div class="slot"><i class="ico i-tin-small"></i></div><p><strong>Load the vessel by the numbers.</strong> Bronze is 88–92% copper and 8–12% tin. For 1 ingot that is 18 small copper ores and 2 small tin ores. <a href="#bench">Work out yours on the bench</a>.</p></li>
+<li><div class="slot"><i class="ico i-tin-small"></i></div><p><strong>Load the vessel by the numbers.</strong> Bronze is 88–92% copper and 8–12% tin. For 1 ingot that is 18 small copper ores and 2 small tin ores. Bigger ores won't melt until you <a href="#washing">wash them</a>. <a href="#bench">Work out yours on the bench</a>.</p></li>
 <li><div class="slot"><i class="ico i-straw"></i></div><p><strong>Fire it in a pit kiln:</strong> a hole one block wide, your filled vessel, 8 straw, 8 logs, then light the top. It burns for about 8 hours and reaches 1400 °C.</p></li>
 <li><div class="slot"><i class="ico i-mold"></i></div><p><strong>Pour while it's liquid.</strong> Use the vessel, then put an empty mold in the middle slot. If the metal sets, heat the vessel again.</p></li>
 <li><div class="slot"><i class="ico i-propick"></i></div><p><strong>Most molds take 100 mB.</strong> Sword blades and mace heads take 200 mB. A plain ingot mold has a 1 in 10 chance of breaking, a fire clay one 1 in 100.</p></li>
@@ -188,12 +188,12 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <p style="margin-top:14px">Plain charcoal reaches 1350 °C and coal 1415 °C. The pack's quest book says bellows take a forge to 2000 °C. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
 
 <section id="washing"><h2>Pellets and briquets</h2>
-<p>Both are packed ore powder. 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
+<p><strong>Poor, normal and rich ore won't melt in this pack.</strong> Wash them into powder first, whatever the metal. Then pack the powder to save slots: 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
 <div class="row" id="chainmetal" style="margin-top:14px" role="group" aria-label="Metal"></div>
 <div class="row" id="chaingrade" style="margin-top:8px" role="group" aria-label="Ore grade"></div>
 <div class="cards" id="chain" aria-live="polite"></div>
 <p style="margin-top:16px" id="chainsum"></p>
-<p><strong>Wash your small ores.</strong> This pack halves them, so one melts to only 5 mB. Washed, it gives at least 10 mB. Bigger ores only gain a little extra, so melting them directly is fine.</p>
+<p><strong>Small ores are worth washing too.</strong> They are the only ores that melt as they are, but one gives just 5 mB. Washed, it gives at least 10 mB.</p>
 <p>All 4 powders or pellets must come from the same ore, so malachite and native copper don't mix. To unpack, put one pellet or briquet alone in the grid and you get 4 back.</p></section>
 
 <section id="pieces"><h2>Other pieces</h2>
@@ -204,6 +204,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 
 <section id="mistakes"><h2>Easy mistakes</h2>
 <ul style="padding-left:20px;margin:12px 0 0;display:grid;gap:8px">
+<li><strong>Putting mined ore straight in the vessel.</strong> Only small ores melt as they are. <a href="#washing">Wash the bigger ones</a> first.</li>
 <li><strong>Melting before counting.</strong> Outside the range you get unknown metal, not a weaker alloy.</li>
 <li><strong>Trusting shiny gold.</strong> Pyrite has its own veins, far more common than gold, in the same rock. Look for small native gold nearby.</li>
 <li><strong>Putting ingots in a small vessel.</strong> They don't fit. Use nuggets there, or a crucible.</li>
@@ -221,6 +222,8 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 //<solver>
 // Read from the pack's files: TFC 3.2.22, Firmalife, TFC-IE and Ore Washing jars, plus KubeJS overrides.
 const ORE = {small:['Small ore',5],poor:['Poor ore',15],normal:['Normal ore',25],rich:['Rich ore',35],powder:['Powder',5],pellet:['Pellet',20],briquet:['Briquet',80],nugget:['Nugget',10],ingot:['Ingot',100]}
+// Ore Washing turns off melting for these grades of every metal. The number is the powder one gives when washed.
+const WASH = {poor:3, normal:5, rich:7}
 const {nugget, ...NO_NUGGET} = ORE, INGOT = {ingot:ORE.ingot}, WORKED = {nugget, ingot:ORE.ingot}, STEEL = {nugget, bar:['Wootz bar',50], ingot:ORE.ingot}
 const METALS = {
   copper:['Copper',1080,ORE], tin:['Tin',230,ORE], zinc:['Zinc',420,ORE], bismuth:['Bismuth',270,NO_NUGGET],
@@ -255,7 +258,7 @@ const ALLOYS = {
 const VESSELS = {small:{cap:3000,slots:4}, crucible:{cap:4000,slots:Infinity}}
 const UNIT = 5, STACK = 16, SLOT = 10000 // every amount is a multiple of 5 mB; SLOT makes fewer stacks beat fewer items
 
-const usable = (metal, vessel) => Object.entries(METALS[metal][2]).filter(([k]) => vessel !== 'small' || k !== 'ingot') // ingots are too big for a small vessel
+const usable = (metal, vessel) => Object.entries(METALS[metal][2]).filter(([k]) => !WASH[k] && (vessel !== 'small' || k !== 'ingot')) // ingots are too big for a small vessel
 
 // Cheapest way to reach every amount of one metal from the pieces on hand.
 function reach(items, max) {
@@ -311,6 +314,11 @@ function identify(mix) {
   }) || null
   return {mb, total, name}
 }
+// Packs powder tightly but keeps enough loose to make up any smaller amount.
+function pack(powder) {
+  const loose = powder < 3 ? powder : 3 + (powder - 3) % 4, four = (powder - loose) / 4, briquet = Math.max(0, Math.floor((four - 3) / 4))
+  return {powder:loose, pellet:four - briquet * 4, briquet}
+}
 const slotsUsed = mix => Object.values(mix).flatMap(Object.values).reduce((t, n) => t + Math.ceil(n / STACK), 0)
 // mB range of one metal that still leaves a valid mix at this total. Amounts come in steps of 5.
 function share(recipe, m, total) {
@@ -346,12 +354,12 @@ const VEINS = [
 ]
 // Tooltips: "Name|detail". Tinted icons share art, so they carry data-tip; the rest are named from their icon class.
 const NAMES = {small:'Small # ore', poor:'Poor # ore', normal:'Normal # ore', rich:'Rich # ore', bar:'Wootz steel bar', rock:'Loose #', raw:'Raw #', rocky_chunks:'Rocky # chunks', dirty_dust:'Dirty # dust'}
-const THINGS = {hammer:'Hammer|Any metal works', mold:'Ingot mold|Holds 100 mB', vessel:'Small vessel|4 slots, 3000 mB', crucible:'Crucible|9 slots, 4000 mB', straw:'Straw|8 for each pit kiln', propick:"Prospector's pick", bloomery:'Bloomery|Turns iron ore into blooms', wrought_iron:'Wrought iron ingot|100 mB', pig_iron:'Pig iron ingot|100 mB', red_steel:'Red steel ingot|100 mB', blue_steel:'Blue steel ingot|100 mB'}
+const THINGS = {hammer:'Hammer|Any metal works', mold:'Ingot mold|Holds 100 mB', vessel:'Small vessel|4 slots, 3000 mB', crucible:'Crucible|9 slots, 4000 mB', straw:'Straw|8 for each pit kiln', propick:"Prospector's pick", bloomery:'Bloomery|Turns iron into blooms', wrought_iron:'Wrought iron ingot|100 mB', pig_iron:'Pig iron ingot|100 mB', red_steel:'Red steel ingot|100 mB', blue_steel:'Blue steel ingot|100 mB'}
 const cased = w => w[0].toUpperCase() + w.slice(1), listed = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' or ' + L.at(-1)
 function itemTip(m, k) {
   const name = m === 'iron' && k !== 'ingot' ? 'iron' : METALS[m][0].toLowerCase(), mb = METALS[m][2][k]?.[1] ?? (k === 'rod' ? 50 : 0)
   const ores = ORE[k] && !['nugget', 'ingot'].includes(k) ? [...new Set(VEINS.filter(v => v[0] === m).map(v => v[1].replace('_', ' ')))] : []
-  return cased((NAMES[k] || '# ' + k).replace('#', name)) + '|' + (mb ? mb + ' mB' : '') + (ores.length ? '. From ' + listed(ores) : '')
+  return cased((NAMES[k] || '# ' + k).replace('#', name)) + '|' + (WASH[k] ? `Won't melt. Wash it for ${mb} mB` : mb ? mb + ' mB' : '') + (ores.length ? '. From ' + listed(ores) : '')
 }
 function iconTip(e) {
   if (e.dataset.tip) return e.dataset.tip
@@ -375,6 +383,13 @@ let s, last = null, out = null, busy = false, note = '', openMetal, openFor
 
 const move = (from, to, m, k, n) => { (from[m] ??= {})[k] = (from[m][k] || 0) - n; (to[m] ??= {})[k] = (to[m][k] || 0) + n }
 const pullOut = () => { for (const m in s.mix) for (const k in s.mix[m]) move(s.mix, s.inv, m, k, s.mix[m][k]); s.mix = {} }
+// Washes every ore of one grade and packs the powder.
+function wash(m, k) {
+  const inv = s.inv[m], n = inv[k], got = Object.entries(pack(n * WASH[k])).filter(x => x[1])
+  inv[k] = 0
+  for (const [p, c] of got) inv[p] = (inv[p] || 0) + c
+  return `Washed ${n} ${k} ${METALS[m][0].toLowerCase().replace('cast ', '')} ore into ${got.map(([p, c]) => `${c} ${p}${c > 1 && p !== 'powder' ? 's' : ''}`).join(', ')}.`
+}
 // How many of a piece still fit, by volume and, in a vessel, by slots.
 function room(m, k, want) {
   let n = Math.min(want, s.inv[m]?.[k] || 0, Math.floor((cap() - identify(s.mix).total) / METALS[m][2][k][1]))
@@ -415,7 +430,7 @@ function drawBench() {
     const say = !now.total ? share(recipe, m, s.goal * 100).filter((x, i, L) => !i || x !== L[0]).join('–') + ` mB for ${plural(s.goal)}` : p < lo ? `Add ${a} mB` : p > hi ? (!rest ? 'Add the others' : low ? 'Too much' : `Take out ${z} mB`) : 'In range'
     return `<div class="metal"><span><strong>${METALS[m][0]}</strong> ${now.total ? +p.toFixed(1) + '%, ' : ''}needs ${lo}–${hi}%</span><p>${say}</p><div class="bar"><i style="left:${lo}%;width:${hi - lo}%"></i>${now.total ? `<b style="left:${p}%"></b>` : ''}</div></div>` }).join('')
   $('fillnote').textContent = note
-  all('#inv .slot').forEach(b => { const {m, k} = b.dataset, n = s.inv[m]?.[k] || 0; b.disabled = busy || !n || !ALLOYS[s.alloy][m] || !usable(m, s.vessel).some(([u]) => u === k); const i = $(`${m}-${k}`); i.disabled = busy; if (document.activeElement !== i) i.value = n || '' })
+  all('#inv .slot').forEach(b => { const {m, k} = b.dataset, n = s.inv[m]?.[k] || 0; b.disabled = busy || !n || (!WASH[k] && (!ALLOYS[s.alloy][m] || !usable(m, s.vessel).some(([u]) => u === k))); const i = $(`${m}-${k}`); i.disabled = busy; if (document.activeElement !== i) i.value = n || '' })
   all('#metals small').forEach(e => e.textContent = Object.entries(METALS[e.dataset.m][2]).reduce((t, [k, [, mb]]) => t + mb * (s.inv[e.dataset.m]?.[k] || 0), 0) + ' mB')
   masks()
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {}
@@ -429,7 +444,7 @@ function draw() {
   $('metals').innerHTML = recipe.map(x => `<button data-m="${x}" data-tip="${METALS[x][0]}|Melts at ${METALS[x][1]} °C" aria-pressed="${x === m}">${icon(x, METALS[x][2].ingot ? 'ingot' : Object.keys(METALS[x][2])[0])}<span>${METALS[x][0]}<small data-m="${x}"></small></span></button>`).join('')
     + `<select aria-label="Other metals"><option value="">Other metals</option>${Object.keys(METALS).filter(x => !recipe.includes(x)).map(x => `<option value="${x}" ${x === m ? 'selected' : ''}>${METALS[x][0]}</option>`).join('')}</select>`
   $('inv').innerHTML = (needed ? '' : `<p>${s.alloy} doesn't use ${METALS[m][0].toLowerCase()}, but you can enter what you have for later.</p>`) + Object.entries(METALS[m][2]).map(([k, [name, mb]]) =>
-    `<div class="cell"><button class="slot" data-m="${m}" data-k="${k}" aria-label="Put in ${METALS[m][0]} ${name}">${icon(m, k)}</button><label for="${m}-${k}">${name}<br>${s.vessel === 'small' && k === 'ingot' ? 'Crucible only' : mb + ' mB'}</label><input type="number" min="0" inputmode="numeric" placeholder="0" id="${m}-${k}" data-m="${m}" data-k="${k}"></div>`).join('') + helpFor(m)
+    `<div class="cell"><button class="slot" data-m="${m}" data-k="${k}" aria-label="${WASH[k] ? 'Wash' : 'Put in'} ${METALS[m][0]} ${name}">${icon(m, k)}</button><label for="${m}-${k}">${name}<br>${s.vessel === 'small' && k === 'ingot' ? 'Crucible only' : WASH[k] ? 'Wash first' : mb + ' mB'}</label><input type="number" min="0" inputmode="numeric" placeholder="0" id="${m}-${k}" data-m="${m}" data-k="${k}"></div>`).join('') + helpFor(m)
   drawBench()
 }
 function helpFor(m) {
@@ -448,7 +463,9 @@ all('[data-n]').forEach(b => b.onclick = () => { s.step = +b.dataset.n; drawBenc
 $('metals').onclick = e => { const b = e.target.closest('button'); if (b) { openMetal = b.dataset.m; draw(); document.querySelector(`#metals [data-m="${openMetal}"]`).focus() } }
 $('metals').onchange = e => { openMetal = e.target.value || Object.keys(ALLOYS[s.alloy])[0]; draw(); document.querySelector('#metals select').focus() }
 $('inv').onclick = e => { const {go, find} = e.target.dataset; if (go) return choose(go); if (find) { dig = find; drawDig(); nameSlots(); return } const b = e.target.closest('.slot'); if (!b) return
-  const {m, k} = b.dataset, n = room(m, k, e.shiftKey ? STACK : s.step)
+  const {m, k} = b.dataset
+  if (WASH[k]) { change(() => { const said = wash(m, k); note = said }); return drawBench() }
+  const n = room(m, k, e.shiftKey ? STACK : s.step)
   if (n) change(() => move(s.inv, s.mix, m, k, n)); else note = s.vessel === 'small' ? 'No room: the vessel has 4 slots of 16 and holds 3000 mB.' : 'The crucible is full.'
   drawBench() }
 $('inv').oninput = ({target:t}) => { last = null; out = null; note = ''; (s.inv[t.dataset.m] ??= {})[t.dataset.k] = int(t.value, 0, 9999); drawBench() }
@@ -460,13 +477,21 @@ $('goal').oninput = e => { s.goal = int(e.target.value, 1, cap() / 100); note = 
 $('goal').onchange = () => { $('goal').value = s.goal; drawBench() }
 $('fill').onclick = () => {
   change(pullOut)
-  const want = s.goal * 100, m = solve(s.alloy, s.vessel, want, s.inv)
+  const want = s.goal * 100, ready = structuredClone(s.inv)
+  let m = solve(s.alloy, s.vessel, want, s.inv), washed = []
+  // Only wash when the pieces that already melt fall short, and only keep it if it helps.
+  if (!m || m.total < want) {
+    for (const x in ALLOYS[s.alloy]) for (const k in WASH) if (s.inv[x]?.[k]) washed.push(wash(x, k))
+    const better = washed.length && solve(s.alloy, s.vessel, want, s.inv)
+    if (better && better.total > (m?.total || 0)) m = better; else { s.inv = ready; washed = [] }
+  }
   if (m) for (const p of m.parts) for (const [k, n] of p.take) move(s.inv, s.mix, p.metal, k, n)
   if (!m || m.total < want) {
-    const have = x => usable(x, s.vessel).reduce((t, [k, [, mb]]) => t + mb * ((s.inv[x]?.[k] || 0) + (s.mix[x]?.[k] || 0)), 0), recipe = Object.entries(ALLOYS[s.alloy])
+    const have = x => Object.entries(METALS[x][2]).filter(([k]) => s.vessel !== 'small' || k !== 'ingot').reduce((t, [k, [, mb]]) => t + mb * ((s.inv[x]?.[k] || 0) + (s.mix[x]?.[k] || 0)), 0), recipe = Object.entries(ALLOYS[s.alloy])
     const short = recipe.map(([x, [lo]]) => [METALS[x][0].toLowerCase(), Math.ceil((lo * want / 100 - have(x)) / 5) * 5]).filter(x => x[1] > 0), total = recipe.reduce((t, [x]) => t + have(x), 0)
     note = (m ? 'This is the most you can make. ' : 'No valid mix from these pieces. ') + (short.length ? `For ${s.goal} you need at least ${short.map(([n, mb]) => `${mb} mB more ${n}`).join(', ')}.` : total < want ? `${plural(s.goal)} take${s.goal === 1 ? 's' : ''} ${want} mB and you have ${total} mB in all.` : `The sizes you have don't add up to ${s.goal}${s.vessel === 'small' ? ' in 4 slots' : ''}.`)
   }
+  if (washed.length) note = washed.join(' ') + (note && ' ' + note)
   drawBench()
 }
 $('melt').onclick = () => {
@@ -495,10 +520,10 @@ const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span cla
 const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
 const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`
 const pic = c => `<i class="ico i-${c}"></i>`
-const CHUNKS = {small:2, poor:3, normal:5, rich:7}
+const CHUNKS = {small:2, ...WASH}
 // Screen readers get the same names for the guide's pictures.
 const nameSlots = () => all('#guide-page .slot, .vein .ico').forEach(e => { const i = e.matches('.ico') ? e : e.querySelector('[data-tip], .ico'); if (i) { e.setAttribute('role', 'img'); e.setAttribute('aria-label', iconTip(i).split('|')[0] + (e.querySelector('.count') ? ', ' + e.querySelector('.count').textContent : '')) } })
-let chainMetal = 'copper', grade = 'small'
+let chainMetal = 'copper', grade = 'normal'
 $('chainmetal').innerHTML = Object.keys(METALS).filter(m => METALS[m][2].briquet).map(m => `<button class="b" data-cm="${m}">${m === 'iron' ? 'Iron' : METALS[m][0]}</button>`).join('')
 $('chaingrade').innerHTML = Object.keys(CHUNKS).map(g => `<button class="b" data-cg="${g}">${ORE[g][0]}</button>`).join('')
 function drawChain() {
@@ -539,9 +564,9 @@ $('others').innerHTML = [
 ].map(card).join('')
 $('road').innerHTML = [
   ['i-bloomery', 'Bloomery', 'Craft it from 8 double sheets of any bronze. That is 32 ingots, so save up.'],
-  ['i-ingot-wrought_iron', 'Wrought iron', 'Drop iron ore, pellets or briquets in the top with charcoal powder. In this pack each bloom takes 100 mB of iron and 1 charcoal powder, over 15 hours. Then work the bloom twice on an anvil.'],
+  ['i-ingot-wrought_iron', 'Wrought iron', 'Drop iron powder, pellets or briquets in the top with charcoal powder. Small iron ores work too, but bigger ones must be washed first. In this pack each bloom takes 100 mB of iron and 1 charcoal powder, over 15 hours. Then work the bloom twice on an anvil.'],
   ['i-crucible', 'Crucible and blast furnace', 'The crucible is fired fire clay: kaolinite powder, graphite powder and clay. The furnace is a crucible plus 8 wrought iron sheets. It also needs a chimney of fire bricks lined with wrought iron sheets, a tuyere and bellows.'],
-  ['i-ingot-pig_iron', 'Pig iron', 'Feed the furnace equal numbers of iron pieces and flux, plus charcoal. Catch the pig iron in the crucible and cast it.'],
+  ['i-ingot-pig_iron', 'Pig iron', 'Feed the furnace equal numbers of iron pieces that melt and flux, plus charcoal. Catch the pig iron in the crucible and cast it.'],
   ['i-ingot-steel', 'Steel', 'Work pig iron into high carbon steel, then work that again. This pack gives you a wootz steel bar worth half an ingot, so weld two bars together. Each steel ingot costs 2 pig iron.'],
   ['i-ingot-black_steel', 'Black steel', 'Alloy weak steel, weld it to a pig iron ingot, then work the result.', 'Weak steel'],
   ['i-ingot-red_steel', 'Red steel', 'Alloy weak red steel, weld it to a black steel ingot, then work the result.', 'Weak red steel'],
@@ -601,6 +626,7 @@ function start(old) {
   let kept = old?.alloy && old
   if (!kept) try { kept = JSON.parse(localStorage.getItem(KEY)) } catch {}
   s = ALLOYS[kept?.alloy] && VESSELS[kept.vessel] && kept.inv ? {step:1, mix:{}, ...kept} : FRESH
+  if (Object.values(s.mix).some(x => Object.keys(WASH).some(k => x[k]))) pullOut() // saved before the page knew these don't melt
   draw(); route()
 }
 const hot = window.claude?.hot

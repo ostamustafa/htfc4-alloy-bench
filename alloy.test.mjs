@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert'
 const src = readFileSync(new URL('index.html', import.meta.url), 'utf8').split('//<solver>')[1].split('//</solver>')[0]
-const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share}')()
+const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack}')()
 let seed = 7; const rnd = n => (seed = seed * 48271 % 2147483647) % n
 let slowest = 0, hit = 0
 const check = (alloy, vessel, goal, inv) => {
@@ -11,7 +11,7 @@ const check = (alloy, vessel, goal, inv) => {
   hit++
   let sum = 0, slots = 0
   for (const p of m.parts) {
-    const mb = p.take.reduce((a, [k, n]) => { assert(n <= inv[p.metal][k]); slots += Math.ceil(n / 16); return a + n * METALS[p.metal][2][k][1] }, 0)
+    const mb = p.take.reduce((a, [k, n]) => { assert(n <= inv[p.metal][k]); assert(!WASH[k], `${k} ore does not melt`); slots += Math.ceil(n / 16); return a + n * METALS[p.metal][2][k][1] }, 0)
     assert.equal(mb, p.mb); sum += mb
     const [lo, hi] = ALLOYS[alloy][p.metal]; assert(mb * 100 >= lo * m.total && mb * 100 <= hi * m.total)
   }
@@ -28,10 +28,10 @@ for (const a in ALLOYS) for (const v in VESSELS) for (let i = 0; i < 6; i++) {
 }
 // against brute force on small bronze stocks
 for (let i = 0; i < 300; i++) {
-  const inv = {copper:{small:rnd(5),normal:rnd(7),rich:rnd(4)}, tin:{small:rnd(4),poor:rnd(3)}}, goal = (1 + rnd(3)) * 100, ok = []
-  for (let a = 0; a <= inv.copper.small; a++) for (let b = 0; b <= inv.copper.normal; b++) for (let c = 0; c <= inv.copper.rich; c++)
-    for (let d = 0; d <= inv.tin.small; d++) for (let e = 0; e <= inv.tin.poor; e++) {
-      const cu = a*5+b*25+c*35, sn = d*5+e*15, T = cu + sn, slots = [a,b,c,d,e].filter(Boolean).length
+  const inv = {copper:{small:rnd(5),pellet:rnd(7),briquet:rnd(4),rich:9}, tin:{small:rnd(4),pellet:rnd(3),normal:9}}, goal = (1 + rnd(3)) * 100, ok = []
+  for (let a = 0; a <= inv.copper.small; a++) for (let b = 0; b <= inv.copper.pellet; b++) for (let c = 0; c <= inv.copper.briquet; c++)
+    for (let d = 0; d <= inv.tin.small; d++) for (let e = 0; e <= inv.tin.pellet; e++) {
+      const cu = a*5+b*20+c*80, sn = d*5+e*20, T = cu + sn, slots = [a,b,c,d,e].filter(Boolean).length
       if (T && slots <= 4 && sn*100 >= 8*T && sn*100 <= 12*T) ok.push(T)
     }
   const up = ok.filter(T => T >= goal), want = up.length ? Math.min(...up) : ok.length ? Math.max(...ok) : undefined
@@ -48,10 +48,20 @@ for (const a in ALLOYS) for (const total of [100, 300, 400, 700]) {
   go(0, total, [])
   recipe.forEach(([m], i) => assert.deepEqual(share(recipe, m, total), [Math.min(...seen[i]), Math.max(...seen[i])], `${a} ${m} ${total}`))
 }
-assert.equal(identify({copper:{normal:3}, tin:{normal:1}}).name, null)
-assert.equal(identify({copper:{normal:4}, tin:{small:0}}).name, 'Copper')
+assert.equal(identify({copper:{pellet:3}, tin:{pellet:1}}).name, null)
+assert.equal(identify({copper:{pellet:4}, tin:{small:0}}).name, 'Copper')
 assert.equal(identify({}).total, 0)
 assert(!usable('steel', 'small').some(([k]) => k === 'ingot'))
+for (const m in METALS) for (const v in VESSELS) assert(!usable(m, v).some(([k]) => WASH[k]))
+// washed ore keeps its worth, and any smaller amount can still be made from it
+for (const k in WASH) assert.equal(WASH[k] * METALS.copper[2].powder[1], METALS.copper[2][k][1])
+for (let n = 1; n <= 200; n++) {
+  const g = pack(n); assert.equal(g.powder + g.pellet * 4 + g.briquet * 16, n)
+  for (let want = 0; want <= n; want++) {
+    const b = Math.min(g.briquet, want >> 4), p = Math.min(g.pellet, (want - b * 16) >> 2)
+    assert(want - b * 16 - p * 4 <= g.powder, `${want} of ${n}`)
+  }
+}
 // worst case: large stock that can never satisfy the recipe
 check('Weak blue steel', 'crucible', 4000, {black_steel:{ingot:40},steel:{ingot:40,nugget:400},bismuth_bronze:{ingot:40},sterling_silver:{ingot:1}})
 console.log(`ok, ${hit} mixes checked, slowest ${slowest.toFixed(0)} ms`)

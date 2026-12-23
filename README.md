@@ -10,12 +10,12 @@ It runs in your browser, on a computer or a phone. There is nothing to install.
 
 ## Why use it
 
-TerraFirmaCraft alloys only work when every metal is within its range. Miss it and you melt your ore into unknown metal. This pack also changes many of the usual numbers: a small ore melts to only 5 mB, for example. The bench does the maths with the pack's own values, so you know the mix works before you light the kiln.
+TerraFirmaCraft alloys only work when every metal is within its range. Miss it and you melt your ore into unknown metal. This pack also changes many of the usual numbers: a small ore melts to only 5 mB, and poor, normal and rich ore don't melt at all until you wash them. The bench does the maths with the pack's own values, so you know the mix works before you light the kiln.
 
 ## How to use it
 
 1. **Pick an alloy.** There are 17, from bronze to nethersteel. Each metal shows how much you need for the number of ingots you want.
-2. **Enter what you have:** ores, powder, pellets, briquets, nuggets or ingots.
+2. **Enter what you have:** ores, powder, pellets, briquets, nuggets or ingots. Bigger ores are counted as the powder they give when washed.
 3. **Press "Fill it for me"** to get a mix that fits your small vessel or crucible. You can also click pieces in yourself and watch the ranges.
 
 If you don't have enough, it tells you what is missing. Your counts are saved in your own browser.
@@ -28,7 +28,7 @@ If you don't have enough, it tells you what is missing. Your counts are saved in
 | Gravel | Panning and sluicing gravel for copper, gold and silver nuggets |
 | Where to dig | The heights and rock types for each ore |
 | Heat | Melting points, and which fire reaches them |
-| Pellets and briquets | Every step from ore to briquet, with recipe grids |
+| Pellets and briquets | How to wash ore so it melts, with recipe grids |
 | Other pieces | How to get nuggets, rods, andesite, quartz dust and more |
 | Road to steel | From the bloomery to red and blue steel |
 | Easy mistakes | What commonly goes wrong |
