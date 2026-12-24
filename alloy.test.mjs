@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert'
 const src = readFileSync(new URL('index.html', import.meta.url), 'utf8').split('//<solver>')[1].split('//</solver>')[0]
-const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack}')()
+const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack, heat} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack,heat}')()
 let seed = 7; const rnd = n => (seed = seed * 48271 % 2147483647) % n
 let slowest = 0, hit = 0
 const check = (alloy, vessel, goal, inv) => {
@@ -62,6 +62,8 @@ for (let n = 1; n <= 200; n++) {
     assert(want - b * 16 - p * 4 <= g.powder, `${want} of ${n}`)
   }
 }
+// heat levels, worked out by hand from the game's cut-offs
+for (const [t, name] of Object.entries({1:'Warming', 79:'Warming ★★★★', 80:'Hot', 230:'Very Hot', 270:'Very Hot ★', 420:'Very Hot ★★★', 929:'Bright Red ★★★★', 930:'Orange', 985:'Orange ★', 1060:'Orange ★★★', 1080:'Orange ★★★★', 1350:'Yellow White ★★', 1400:'White', 1453:'White ★★', 1485:'White ★★★★', 1535:'Brilliant White', 2000:'Brilliant White'})) assert.equal(heat(+t), name)
 // worst case: large stock that can never satisfy the recipe
 check('Weak blue steel', 'crucible', 4000, {black_steel:{ingot:40},steel:{ingot:40,nugget:400},bismuth_bronze:{ingot:40},sterling_silver:{ingot:1}})
 console.log(`ok, ${hit} mixes checked, slowest ${slowest.toFixed(0)} ms`)

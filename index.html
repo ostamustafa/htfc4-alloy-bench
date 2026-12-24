@@ -95,9 +95,10 @@ select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
 .y span{position:absolute;top:5px;padding:0 5px;background:#1d1a19;color:#fff;font-size:14px;line-height:16px;white-space:nowrap}
 .scale{position:relative;height:22px;font-size:14px}.scale span{position:absolute;transform:translateX(-50%)}.scale span:first-child{transform:none}
 .melt{position:relative;margin-top:44px}
-.melt div{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;font-size:15px;line-height:26px}
+.levels{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.levels li{background:#2b2523;color:#d8d0c4;padding:8px 10px;font-size:14px;border-left:8px solid var(--c)}.levels strong{display:block;color:#fff;font-size:16px}
+.melt div{display:grid;grid-template-columns:120px 1fr 200px;gap:10px;align-items:center;font-size:15px;line-height:26px}
 .melt i{display:block;height:16px;border:2px solid #2b2523}
-.lines{position:absolute!important;display:block!important;inset:0 0 0 130px;pointer-events:none}
+.lines{position:absolute!important;display:block!important;inset:0 210px 0 130px;pointer-events:none}
 .lines b{position:absolute;top:-6px;bottom:0;border-left:3px dashed #a3210b}
 .lines b span{position:absolute;bottom:100%;right:-2px;white-space:nowrap;font-size:14px;line-height:1.2;color:#7d1605}
 .lines b:nth-child(2) span{bottom:calc(100% + 18px)}
@@ -115,7 +116,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 @media(hover:none){.mouse{display:none}}
 @media(max-width:860px){.bench{grid-template-columns:auto minmax(0,1fr)}.recipe{grid-column:1/-1}}
 @media(max-width:760px){#inv{gap:14px 6px}.cell{grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;font-size:14px}.cell input{width:72px}#metals select{margin-left:0}}
-@media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr}.lines{left:106px}.bench{gap:14px}}
+@media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr;row-gap:0;margin-bottom:6px}.melt small{grid-column:2;line-height:1.3}.lines{left:106px;right:0}.bench{gap:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 .deps{border-collapse:collapse;width:100%;max-width:760px;margin:14px 0}.deps th,.deps td{text-align:left;padding:8px 12px 8px 0;border-bottom:2px solid #c9b277;vertical-align:middle}.deps span:not(.count){display:flex;align-items:center;gap:10px}.deps .slot{cursor:default;flex:none}
 @media(max-width:560px){.deps{font-size:14px}.deps span:not(.count){flex-direction:column;align-items:flex-start;gap:4px}}
@@ -167,7 +168,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <li><div class="slot"><i class="ico i-copper-small"></i></div><p><strong>Pick up small ores.</strong> They lie on the ground within about 15 blocks sideways of a vein, so write down where you found them.</p></li>
 <li><div class="slot"><i class="ico i-vessel"></i></div><p><strong>Make a small vessel and molds</strong> from clay, and fire them in a pit kiln.</p></li>
 <li><div class="slot"><i class="ico i-tin-small"></i></div><p><strong>Load the vessel by the numbers.</strong> Bronze is 88–92% copper and 8–12% tin. For 1 ingot that is 18 small copper ores and 2 small tin ores. Bigger ores won't melt until you <a href="#washing">wash them</a>. <a href="#bench">Work out yours on the bench</a>.</p></li>
-<li><div class="slot"><i class="ico i-straw"></i></div><p><strong>Fire it in a pit kiln:</strong> a hole one block wide, your filled vessel, 8 straw, 8 logs, then light the top. It burns for about 8 hours and reaches 1400 °C.</p></li>
+<li><div class="slot"><i class="ico i-straw"></i></div><p><strong>Fire it in a pit kiln:</strong> a hole one block wide, your filled vessel, 8 straw, 8 logs, then light the top. It burns for about 8 hours and reaches White (1400 °C).</p></li>
 <li><div class="slot"><i class="ico i-mold"></i></div><p><strong>Pour while it's liquid.</strong> Use the vessel, then put an empty mold in the middle slot. If the metal sets, heat the vessel again.</p></li>
 <li><div class="slot"><i class="ico i-propick"></i></div><p><strong>Most molds take 100 mB.</strong> Sword blades and mace heads take 200 mB. A plain ingot mold has a 1 in 10 chance of breaking, a fire clay one 1 in 100.</p></li>
 </ol></section>
@@ -196,8 +197,12 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 
 <section id="heat"><h2>Heat</h2>
 <p>Everything in the vessel has to melt, so the hottest metal in the mix sets the temperature. A pit kiln is enough for all three bronzes. Nickel, iron and steel need a charcoal forge with bellows.</p>
+<h3 style="margin-top:22px">Heat levels</h3>
+<p>The game shows heat as a colour, not degrees. Each star is a fifth of the way to the next level, so Orange ★★★★ is almost Yellow.</p>
+<ol class="levels" id="levels"></ol>
+<h3 style="margin-top:22px">What melts when</h3>
 <div class="melt" id="heats"></div>
-<p style="margin-top:14px">Plain charcoal reaches 1350 °C and coal 1415 °C. The pack's quest book says bellows take a forge to 2000 °C. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
+<p style="margin-top:14px">Plain charcoal reaches Yellow White ★★ (1350 °C) and coal reaches White (1415 °C). The pack's quest book says bellows take a forge to 2000 °C, which is Brilliant White. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
 
 <section id="washing"><h2>Pellets and briquets</h2>
 <p><strong>Poor, normal and rich ore won't melt in this pack.</strong> Wash them into powder first, whatever the metal. Then pack the powder to save slots: 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
@@ -337,6 +342,12 @@ function share(recipe, m, total) {
   const lo = L => Math.ceil(L[0] * total / 500) * 5, hi = L => Math.floor(L[1] * total / 500) * 5, others = recipe.filter(([x]) => x !== m), sum = f => others.reduce((t, [, L]) => t + f(L), 0), mine = recipe.find(([x]) => x === m)[1]
   return [Math.max(lo(mine), total - sum(hi)), Math.min(hi(mine), total - sum(lo))]
 }
+// The game's heat levels: name, lowest °C, tooltip colour. A star for each fifth of the way to the next one.
+const HEAT = [['Warming',1,'#aaa'],['Hot',80,'#aaa'],['Very Hot',210,'#aaa'],['Faint Red',480,'#a00'],['Dark Red',580,'#a00'],['Bright Red',730,'#f55'],['Orange',930,'#fa0'],['Yellow',1100,'#ff5'],['Yellow White',1300,'#ff5'],['White',1400,'#fff'],['Brilliant White',1500,'#fff']]
+function heat(t) {
+  const i = HEAT.findLastIndex(h => t >= h[1]), [name, lo] = HEAT[i], next = HEAT[i + 1]?.[1]
+  return name + (next ? ' ' + '★'.repeat([1, 2, 3, 4].filter(n => t > lo + n * (next - lo) / 5).length) : '').trimEnd()
+}
 //</solver>
 {
 const $ = id => document.getElementById(id), KEY = 'hr4-alloy', all = q => document.querySelectorAll(q)
@@ -419,7 +430,7 @@ function drawBench() {
   all('#alloys button').forEach(b => { const on = b.dataset.a === s.alloy; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 })
   all('[data-v]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === s.vessel); b.disabled = busy || (b.dataset.v === 'small' && !fits(s.alloy)) })
   all('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === s.step))
-  $('needt').textContent = need + ' °C'; $('source').textContent = source(need)
+  $('needt').innerHTML = `<strong>${heat(need)}</strong><br>${need} °C`; $('source').textContent = source(need)
   $('tube').style.setProperty('--need', need / 20); $('tube').style.setProperty('--t', busy ? need / 20 : 4)
   $('pot').className = `pot ${s.vessel}${busy ? ' hot' : ''}`
   $('pot').innerHTML = recipe.map(([m]) => `<i style="height:${(now.mb[m] || 0) / cap() * 100}%;background-color:${HUE[m]}${now.mb[m] ? '' : ';border:0'}"></i>`).join('') + `<span>${now.total} of ${cap()} mB</span>`
@@ -453,7 +464,7 @@ function draw() {
   const recipe = Object.keys(ALLOYS[s.alloy])
   if (openFor !== s.alloy) { openFor = s.alloy; openMetal = recipe[0] }
   const m = openMetal, needed = recipe.includes(m)
-  $('metals').innerHTML = recipe.map(x => `<button data-m="${x}" data-tip="${METALS[x][0]}|Melts at ${METALS[x][1]} °C" aria-pressed="${x === m}">${icon(x, METALS[x][2].ingot ? 'ingot' : Object.keys(METALS[x][2])[0])}<span>${METALS[x][0]}<small data-m="${x}"></small></span></button>`).join('')
+  $('metals').innerHTML = recipe.map(x => `<button data-m="${x}" data-tip="${METALS[x][0]}|Melts at ${heat(METALS[x][1])}, ${METALS[x][1]} °C" aria-pressed="${x === m}">${icon(x, METALS[x][2].ingot ? 'ingot' : Object.keys(METALS[x][2])[0])}<span>${METALS[x][0]}<small data-m="${x}"></small></span></button>`).join('')
     + `<select aria-label="Other metals"><option value="">Other metals</option>${Object.keys(METALS).filter(x => !recipe.includes(x)).map(x => `<option value="${x}" ${x === m ? 'selected' : ''}>${METALS[x][0]}</option>`).join('')}</select>`
   $('inv').innerHTML = (needed ? '' : `<p>${s.alloy} doesn't use ${METALS[m][0].toLowerCase()}, but you can enter what you have for later.</p>`) + Object.entries(METALS[m][2]).map(([k, [name, mb]]) =>
     `<div class="cell"><button class="slot" data-m="${m}" data-k="${k}" aria-label="${WASH[k] ? 'Wash' : 'Put in'} ${METALS[m][0]} ${name}">${icon(m, k)}</button><label for="${m}-${k}">${name}<br>${s.vessel === 'small' && k === 'ingot' ? 'Crucible only' : WASH[k] ? 'Wash first' : mb + ' mB'}</label><input type="number" min="0" inputmode="numeric" placeholder="0" id="${m}-${k}" data-m="${m}" data-k="${k}"></div>`).join('') + helpFor(m)
@@ -527,7 +538,8 @@ function drawDig() {
 }
 $('dig').onclick = e => { const b = e.target.closest('button'); if (b) { dig = b.dataset.d; drawDig(); nameSlots() } }
 drawDig()
-$('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" title="${t} °C"></i></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln 1400 °C</span></b><b style="left:100%"><span>Forge with bellows 2000 °C</span></b></div>'
+$('levels').innerHTML = HEAT.map(([n, t, c]) => `<li style="--c:${c}"><strong>${n}</strong>${t === 1 ? 'Under 80 °C' : `From ${t} °C`}</li>`).join('')
+$('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" ></i><small>${heat(t)}, ${t} °C</small></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln: ' + heat(1400) + '</span></b><b style="left:100%"><span>Forge with bellows: ' + heat(2000) + '</span></b></div>'
 const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span class="count">${n}</span>` : ''}</div>`
 const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
 const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`
