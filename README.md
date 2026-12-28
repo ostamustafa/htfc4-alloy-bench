@@ -56,9 +56,15 @@ node alloy.test.mjs
 
 This is a fan-made project. It is not official and not connected to the authors of the modpack or its mods.
 
-The item icons in `icons.css`, also visible in the screenshot, come from two mods. They were converted to data URIs, some are recoloured, and the gravel, cobble, raw stone and ore deposit textures are drawn as 3D blocks.
+The item icons in `icons.css`, also visible in the screenshot, come from the mods below. They were converted to data URIs, some are recoloured, and block textures such as gravel, ore deposits, peat and the blast furnace are drawn as 3D blocks. The coal coke, stick, paper and external heater icons were drawn for this page and are not the game's own.
 
 | Icons | Source | Licence |
 |---|---|---|
 | Pellets, briquets, rocky chunks, chunks and dirty dust | TFC Ore Washing 1.0.6, by sirRobson | [AFL-3.0](licenses/AFL-3.0.txt) |
+| Bark | TFC Debark 1.0.4, by sirRobson | [AFL-3.0](licenses/AFL-3.0.txt) |
+| Sawdust | TFC LumberJack 1.0.2, by sirRobson | [AFL-3.0](licenses/AFL-3.0.txt) |
+| Crimson and warped logs | [Beneath](https://github.com/eerussianguy/beneath) 1.0.6, by EERussianguy | [MIT](licenses/MIT-Beneath.txt) |
+| Tiny coal and tiny charcoal | Tiny Coal 1.1.5, by AzureDoom | [MIT](licenses/MIT-TinyCoal.txt) |
+| Bitumen and bagasse | [TFC Artisanal](https://github.com/MrHiTech123/Artisanal) 1.7.5, by MrHiTech | [GPL-3.0](licenses/GPL-3.0.txt) |
+| Anthracite | Immersive Geology 0.8.3, by Muddykat-Tech and UnSchtalch | [LGPL-3.0](licenses/LGPL-3.0.txt) |
 | All other icons | [TerraFirmaCraft](https://github.com/TerraFirmaCraft/TerraFirmaCraft) 3.2.22, by AlcatrazEscapee, Disastermoo, Dries007, Bunsan, Claycorp, DavidTriphon, EERussianguy, Gaelmare and many others, based on the original work by Bioxx, Dunk and Kitty | [EUPL-1.2](licenses/EUPL-1.2.txt) |

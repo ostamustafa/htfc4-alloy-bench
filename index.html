@@ -115,7 +115,7 @@ select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
 .lines b{position:absolute;top:-6px;bottom:0;border-left:3px dashed #a3210b}
 .lines b>span{position:absolute;bottom:100%;right:-2px;white-space:nowrap;font-size:14px;line-height:1.2;color:#7d1605}
 .lines b:nth-child(2)>span{bottom:calc(100% + 26px)}
-#fuels h4{font:23px/1.1 var(--px);margin:18px 0 8px}.fuel{margin-top:0}.fuel div{grid-template-columns:165px minmax(0,1fr) 270px;line-height:1.35;padding:5px 0;border-top:2px solid #d2bf8c}.reach{display:flex}.fuel .air{border-left:0;background-image:repeating-linear-gradient(45deg,#0005 0 4px,#0000 4px 10px)}.fuel small{font-size:14px;line-height:1.7}
+#heat h4{display:flex;align-items:center;gap:10px;font:23px/1.1 var(--px);margin:20px 0 8px}.burn{display:inline-flex;flex:none;gap:2px}.burn .ico{width:32px;height:32px;margin:0}#fuels h4 .ico{width:44px;height:44px}.name{display:flex;align-items:center;gap:8px}.more{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}.more li{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.25}.fuel{margin-top:0}.fuel div{grid-template-columns:230px minmax(0,1fr) 270px;line-height:1.35;padding:5px 0;border-top:2px solid #d2bf8c}.reach{display:flex}.fuel .air{border-left:0;background-image:repeating-linear-gradient(45deg,#0005 0 4px,#0000 4px 10px)}.fuel small{font-size:14px;line-height:1.7}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px 26px;margin-top:18px}
 .card h3{margin-bottom:8px}.card p{font-size:15px;margin-top:8px}
 .make{display:flex;align-items:center;gap:10px}.make .slot{cursor:default;flex:none;width:48px;height:48px}.make .slot:hover{background:var(--slot)}.make .ico{width:36px;height:36px}
@@ -223,10 +223,15 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <h3 style="margin-top:22px">Fuels</h3>
 <p>The solid bar is what a fuel reaches by itself, and the striped part is what bellows add: half as much again, up to 600 °C more. That only lasts while you pump, and it burns fuel faster.</p>
 <div id="fuels"></div>
-<p style="margin-top:14px"><strong>Other logs</strong> fall between willow and hickory: maple 745 °C, palm 730, oak 728, blackwood 720, Douglas fir 707, ash 696, and the rest 608 to 655. <strong>Kindling is cooler still:</strong> bark 250 °C, sawdust 199, pinecones 150 and fallen leaves 100.</p>
-<p style="margin-top:14px"><strong>Charcoal is enough for everything here,</strong> as long as you have bellows. A pit kiln always reaches <span data-heat>White</span> (1400 °C) on straw and logs, whatever the wood.</p>
-<p><strong>No fuel at all:</strong> an Immersive Engineering external heater takes a crucible to <span data-heat>Brilliant White</span> (2000 °C) on power.</p>
-<p><strong>Keep it dry.</strong> Rain takes 300 °C off a firepit or forge. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
+<h4>Other logs and kindling, in a firepit</h4>
+<ul class="more" id="morefuels"></ul>
+<h4>Everything else</h4>
+<ul class="steps two">
+<li><div class="slot"><i class="ico i-fuel-bellows" data-tip="Bellows"></i></div><p><strong>Bellows.</strong> With them, charcoal is enough to melt every metal here.</p></li>
+<li><div class="slot"><i class="ico i-fuel-pitkiln" data-tip="Pit kiln"></i></div><p><strong>Pit kiln.</strong> Always reaches <span data-heat>White</span> (1400 °C) on straw and logs, whatever the wood.</p></li>
+<li><div class="slot"><i class="ico i-fuel-heater" data-tip="External heater"></i></div><p><strong>External heater.</strong> This Immersive Engineering block takes a crucible to <span data-heat>Brilliant White</span> (2000 °C) on power, with no fuel.</p></li>
+<li><div class="slot"><i class="ico i-fuel-forge" data-tip="Charcoal forge"></i></div><p><strong>Keep it dry.</strong> Rain takes 300 °C off a firepit or forge. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></li>
+</ul></section>
 
 <section id="washing"><h2>Pellets and briquets</h2>
 <p><strong>Poor, normal and rich ore won't melt in this pack.</strong> Wash them into powder first, whatever the metal. Then pack the powder to save slots: 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
@@ -256,7 +261,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <p id="next"></p>
 </div>
 </main>
-<footer>Fan-made, not official. Recipes, veins and temperatures were read from an installed copy of the pack with TerraFirmaCraft 3.2.22. Item icons come from TerraFirmaCraft (EUPL-1.2) and TFC Ore Washing (AFL-3.0).</footer>
+<footer>Fan-made, not official. Recipes, veins and temperatures were read from an installed copy of the pack with TerraFirmaCraft 3.2.22. Item icons come from TerraFirmaCraft (EUPL-1.2), TFC Ore Washing, TFC Debark and TFC LumberJack (AFL-3.0), Beneath and Tiny Coal (MIT), TFC Artisanal (GPL-3.0) and Immersive Geology (LGPL-3.0). The coal coke, stick, paper and external heater icons were drawn for this page.</footer>
 </div>
 <div id="tip" aria-hidden="true" hidden></div>
 <script>
@@ -434,12 +439,13 @@ function heat(t) {
 }
 // The hottest a fuel gets with bellows, from the game's code.
 const bellows = t => Math.floor(t + Math.min(600, t / 2))
-// Each fuel's own °C, grouped by what takes it.
+// Each fuel's own °C and icons, grouped by what takes it.
 const FUELS = [
-  ['Charcoal forge', [['Coal coke', 1550], ['Coal, bituminous coal', 1415], ['Charcoal, lignite', 1350], ['Bitumen', 1200]]],
-  ['Blast furnace', [['Anthracite', 1620], ['Coal coke', 1550], ['Coal, bituminous coal', 1415], ['Charcoal', 1350]]],
-  ['Firepit', [['Tiny coal', 1415], ['Tiny charcoal', 1350], ['Crimson, warped logs', 1000], ['Stick bunch, stick bundle, wood pellet, wood briquet', 900], ['Hickory log', 762], ['Driftwood', 650], ['Willow log', 603], ['Peat', 600], ['Bagasse', 350], ['Sticks, paper', 300]]],
+  ['Charcoal forge', 'forge', [['Coal coke', 1550, 'coke'], ['Coal, bituminous coal', 1415, 'coal'], ['Charcoal, lignite', 1350, 'charcoal lignite'], ['Bitumen', 1200, 'bitumen']]],
+  ['Blast furnace', 'blast', [['Anthracite', 1620, 'anthracite'], ['Coal coke', 1550, 'coke'], ['Coal, bituminous coal', 1415, 'coal'], ['Charcoal', 1350, 'charcoal']]],
+  ['Firepit', 'firepit', [['Tiny coal', 1415, 'tinycoal'], ['Tiny charcoal', 1350, 'tinycharcoal'], ['Crimson, warped logs', 1000, 'log-crimson log-warped'], ['Stick bunch or bundle, wood pellet or briquet', 900, 'bunch bundle'], ['Hickory log', 762, 'log-hickory'], ['Driftwood', 650, 'driftwood'], ['Willow log', 603, 'log-willow'], ['Peat', 600, 'peat'], ['Bagasse', 350, 'bagasse'], ['Sticks, paper', 300, 'stick paper']]],
 ]
+const MORE_FUELS = {'log-maple':['Maple', 745], 'log-palm':['Palm', 730], 'log-oak':['Oak', 728], 'log-blackwood':['Blackwood', 720], 'log-douglas_fir':['Douglas fir', 707], 'log-ash':['Ash', 696], 'log-mangrove':['Mangrove', 655], 'log-sycamore':['Sycamore', 653], 'log-birch':['Birch', 652], 'log-chestnut':['Chestnut', 651], 'log-acacia':['Acacia', 650], 'log-kapok':['Kapok', 645], 'log-rosewood':['Rosewood', 640], 'log-pine':['Pine', 627], 'log-white_cedar':['White cedar', 625], 'log-sequoia':['Sequoia', 612], 'log-aspen':['Aspen', 611], 'log-spruce':['Spruce', 608], bark:['Bark', 250], sawdust:['Sawdust', 199], pinecone:['Pinecone', 150], leaves:['Fallen leaves', 100]}
 //</solver>
 {
 const $ = id => document.getElementById(id), KEY = 'hr4-alloy', all = q => document.querySelectorAll(q)
@@ -680,8 +686,10 @@ all('[data-heat]').forEach(e => e.innerHTML = paint(e.textContent))
 $('tube').style.background = `linear-gradient(to top,${HEAT.map(([, t, c]) => `${c} ${t / 20}%`).join(',')})`
 $('levels').innerHTML = HEAT.map(([n, t]) => `<li style="${glow(n)}"><strong>${n}</strong>${t === 1 ? 'Under 80 °C' : `From ${t} °C`}</li>`).join('')
 $('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" ></i><small>${paint(heat(t))} ${t} °C</small></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln: ' + paint(heat(1400)) + '</span></b><b style="left:97.5%"><span>Charcoal and bellows: ' + paint(heat(bellows(1350))) + '</span></b></div>'
-$('fuels').innerHTML = FUELS.map(([where, list]) => `<h4>${where}</h4><div class="melt fuel">${list.map(([n, t]) => { const air = bellows(t), c = h => HEAT.findLast(x => h >= x[1])[2]
-  return `<div><span>${n}</span><span class="reach"><i style="width:${t / 22.2}%;background:${c(t)}"></i><i class="air" style="width:${(air - t) / 22.2}%;background-color:${c(air)}"></i></span><small>${paint(heat(t))} ${t}&nbsp;°C<br>Bellows: ${paint(heat(air))} ${air}&nbsp;°C</small></div>` }).join('')}</div>`).join('')
+const fuelIcons = names => `<span class="burn" aria-hidden="true">${names.split(' ').map(k => `<i class="ico i-fuel-${k}"></i>`).join('')}</span>`
+$('fuels').innerHTML = FUELS.map(([where, art, list]) => `<h4>${fuelIcons(art)}${where}</h4><div class="melt fuel">${list.map(([n, t, k]) => { const air = bellows(t), c = h => HEAT.findLast(x => h >= x[1])[2]
+  return `<div><span class="name">${fuelIcons(k)}${n}</span><span class="reach"><i style="width:${t / 22.2}%;background:${c(t)}"></i><i class="air" style="width:${(air - t) / 22.2}%;background-color:${c(air)}"></i></span><small>${paint(heat(t))} ${t}&nbsp;°C<br>Bellows: ${paint(heat(air))} ${air}&nbsp;°C</small></div>` }).join('')}</div>`).join('')
+$('morefuels').innerHTML = Object.entries(MORE_FUELS).map(([k, [n, t]]) => `<li>${fuelIcons(k)}<span>${n}<br><strong>${t} °C</strong></span></li>`).join('')
 const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span class="count">${n}</span>` : ''}</div>`
 const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
 const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`
