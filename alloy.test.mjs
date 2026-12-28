@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert'
 const src = readFileSync(new URL('index.html', import.meta.url), 'utf8').split('//<solver>')[1].split('//</solver>')[0]
-const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack, heat} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack,heat}')()
+const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack, heat, nextLoad, plan} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack,heat,nextLoad,plan}')()
 let seed = 7; const rnd = n => (seed = seed * 48271 % 2147483647) % n
 let slowest = 0, hit = 0
 const check = (alloy, vessel, goal, inv) => {
@@ -48,6 +48,31 @@ for (const a in ALLOYS) for (const total of [100, 300, 400, 700]) {
   go(0, total, [])
   recipe.forEach(([m], i) => assert.deepEqual(share(recipe, m, total), [Math.min(...seen[i]), Math.max(...seen[i])], `${a} ${m} ${total}`))
 }
+// plans: collect exactly what one asks for, fill and melt until done, and the goal is met in the loads it promised
+let plans = 0
+const worth = inv => Object.entries(inv).reduce((t, [m, h]) => t + Object.entries(h).reduce((u, [k, n]) => u + n * METALS[m][2][k][1], 0), 0)
+for (const alloy in ALLOYS) for (const vessel in VESSELS) {
+  const kinds = m => Object.keys(METALS[m][2]).filter(k => WASH[k] || usable(m, vessel).some(([u]) => u === k)), metals = Object.keys(ALLOYS[alloy])
+  if (metals.some(m => !kinds(m).length)) continue
+  for (let i = 0; i < 12; i++) {
+    const pick = Object.fromEntries(metals.map(m => [m, kinds(m)[rnd(kinds(m).length)]])), goal = [1, 4, 40, 1 + rnd(150)][i % 4], p = plan(alloy, vessel, goal, pick), tag = JSON.stringify([alloy, vessel, goal, pick])
+    if (!p) { assert.equal(vessel, 'small', tag); continue } // big pieces can be too coarse for 4 slots
+    assert(p.makes >= goal, tag)
+    const total = Object.values(p.need).reduce((a, b) => a + b)
+    for (const m of metals) assert(p.need[m] * 100 >= ALLOYS[alloy][m][0] * total && p.need[m] * 100 <= ALLOYS[alloy][m][1] * total, tag)
+    const inv = {}; for (const m of metals) { const k = pick[m], n = Math.ceil(p.need[m] / METALS[m][2][k][1]); inv[m] = {[k]:n} }
+    let made = 0, loads = 0, stock = inv
+    while (made < goal) {
+      const had = worth(stock), {load:b, inv:rest} = nextLoad(alloy, vessel, (goal - made) * 100, stock, plan(alloy, vessel, goal - made, pick).loads[0]); assert(b && b.total >= 100, `${tag} stuck at ${made}`)
+      assert.equal(worth(rest) + b.total, had, tag); assert(Object.values(rest).flatMap(Object.values).every(n => n >= 0), tag)
+      assert(b.parts.reduce((t, x) => t + x.take.reduce((u, [k, n]) => u + n * METALS[x.metal][2][k][1], 0), 0) === b.total, tag)
+      stock = rest
+      made += Math.floor(b.total / 100); loads++
+    }
+    assert(loads <= p.loads.reduce((t, l) => t + l.times, 0), `${tag} took ${loads} loads`); plans++
+  }
+}
+{ const p = plan('Andesite alloy (zinc)', 'crucible', 40, {andesite:'rock', zinc:'normal'}); assert.equal(p.makes, 40); assert.equal(p.need.andesite + p.need.zinc, 4000) }
 assert.equal(identify({copper:{pellet:3}, tin:{pellet:1}}).name, null)
 assert.equal(identify({copper:{pellet:4}, tin:{small:0}}).name, 'Copper')
 assert.equal(identify({}).total, 0)
@@ -66,4 +91,4 @@ for (let n = 1; n <= 200; n++) {
 for (const [t, name] of Object.entries({1:'Warming', 79:'Warming ★★★★', 80:'Hot', 230:'Very Hot', 270:'Very Hot ★', 420:'Very Hot ★★★', 929:'Bright Red ★★★★', 930:'Orange', 985:'Orange ★', 1060:'Orange ★★★', 1080:'Orange ★★★★', 1350:'Yellow White ★★', 1400:'White', 1453:'White ★★', 1485:'White ★★★★', 1535:'Brilliant White', 2000:'Brilliant White'})) assert.equal(heat(+t), name)
 // worst case: large stock that can never satisfy the recipe
 check('Weak blue steel', 'crucible', 4000, {black_steel:{ingot:40},steel:{ingot:40,nugget:400},bismuth_bronze:{ingot:40},sterling_silver:{ingot:1}})
-console.log(`ok, ${hit} mixes checked, slowest ${slowest.toFixed(0)} ms`)
+console.log(`ok, ${hit} mixes and ${plans} plans checked, slowest ${slowest.toFixed(0)} ms`)

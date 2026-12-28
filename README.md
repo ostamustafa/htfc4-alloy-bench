@@ -6,7 +6,7 @@ An alloy calculator and field guide for players of the Minecraft modpack **HardR
 
 It runs in your browser, on a computer or a phone. There is nothing to install.
 
-![The bench filled with a valid mix for 10 ingots of bismuth bronze](screenshot.jpg)
+![The bench showing the materials for 40 ingots of andesite alloy, with the first load ready to melt](screenshot.jpg)
 
 ## Why use it
 
@@ -14,9 +14,10 @@ TerraFirmaCraft alloys only work when every metal is within its range. Miss it a
 
 ## How to use it
 
-1. **Pick an alloy.** There are 17, from bronze to nethersteel. Each metal shows how much you need for the number of ingots you want.
-2. **Enter what you have:** ores, powder, pellets, briquets, nuggets or ingots. Bigger ores are counted as the powder they give when washed.
-3. **Press "Fill it for me"** to get a mix that fits your small vessel or crucible. You can also click pieces in yourself and watch the ranges.
+1. **Say what you want,** such as 40 ingots of andesite alloy. There are 17 alloys, from bronze to nethersteel.
+2. **See what to collect.** Each metal shows how many pieces you need. Pick another kind, such as gravel instead of loose rocks, and the number changes. It also shows how many small vessel or crucible loads it takes.
+3. **Tick off what you have.** Press "I have these", or enter your own counts of ores, powder, pellets, briquets, nuggets or ingots. Bigger ores are counted as the powder they give when washed.
+4. **Press "Fill it for me"** to get a mix that works, then "Melt it". For a big goal, repeat until it is done. You can also click pieces in yourself and watch the ranges.
 
 If you don't have enough, it tells you what is missing. Your counts are saved in your own browser.
 
