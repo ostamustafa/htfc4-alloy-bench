@@ -36,7 +36,7 @@ button.go{background:var(--grass)}button.go:hover:not(:disabled){background:#9ad
 button[aria-pressed=true],button[aria-checked=true]{background:#fff;box-shadow:none}
 select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
 :focus-visible{outline:3px solid #0b4fc4;outline-offset:2px}
-.slot:disabled{pointer-events:none}.vein .ico{pointer-events:auto}
+.slot:disabled{pointer-events:none}.vein .ico,.burn .ico{pointer-events:auto}
 #tip{position:fixed;z-index:9;left:0;top:0;max-width:min(300px,calc(100vw - 16px));padding:7px 11px 8px;background:#160a1ff5;border:3px solid;border-color:#5b2bd0 #41189c #2c0f73 #41189c;outline:3px solid #12061a;color:#fff;font:23px/1.1 var(--px);pointer-events:none}
 #tip small{display:block;margin-top:4px;color:#c3bdd0;font:15px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif}#tip small:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -227,10 +227,10 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <ul class="more" id="morefuels"></ul>
 <h4>Everything else</h4>
 <ul class="steps two">
-<li><div class="slot"><i class="ico i-fuel-bellows" data-tip="Bellows"></i></div><p><strong>Bellows.</strong> With them, charcoal is enough to melt every metal here.</p></li>
-<li><div class="slot"><i class="ico i-fuel-pitkiln" data-tip="Pit kiln"></i></div><p><strong>Pit kiln.</strong> Always reaches <span data-heat>White</span> (1400 °C) on straw and logs, whatever the wood.</p></li>
-<li><div class="slot"><i class="ico i-fuel-heater" data-tip="External heater"></i></div><p><strong>External heater.</strong> This Immersive Engineering block takes a crucible to <span data-heat>Brilliant White</span> (2000 °C) on power, with no fuel.</p></li>
-<li><div class="slot"><i class="ico i-fuel-forge" data-tip="Charcoal forge"></i></div><p><strong>Keep it dry.</strong> Rain takes 300 °C off a firepit or forge. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></li>
+<li><div class="slot"><i class="ico i-fuel-bellows" data-tip="Bellows|Up to 600 °C more while you pump"></i></div><p><strong>Bellows.</strong> With them, charcoal is enough to melt every metal here.</p></li>
+<li><div class="slot"><i class="ico i-fuel-pitkiln" data-tip="Pit kiln|Reaches 1400 °C"></i></div><p><strong>Pit kiln.</strong> Always reaches <span data-heat>White</span> (1400 °C) on straw and logs, whatever the wood.</p></li>
+<li><div class="slot"><i class="ico i-fuel-heater" data-tip="External heater|Heats a crucible to 2000 °C on power"></i></div><p><strong>External heater.</strong> This Immersive Engineering block takes a crucible to <span data-heat>Brilliant White</span> (2000 °C) on power, with no fuel.</p></li>
+<li><div class="slot"><i class="ico i-fuel-forge" data-tip="Charcoal forge|Rain takes 300 °C off"></i></div><p><strong>Keep it dry.</strong> Rain takes 300 °C off a firepit or forge. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></li>
 </ul></section>
 
 <section id="washing"><h2>Pellets and briquets</h2>
@@ -686,10 +686,12 @@ all('[data-heat]').forEach(e => e.innerHTML = paint(e.textContent))
 $('tube').style.background = `linear-gradient(to top,${HEAT.map(([, t, c]) => `${c} ${t / 20}%`).join(',')})`
 $('levels').innerHTML = HEAT.map(([n, t]) => `<li style="${glow(n)}"><strong>${n}</strong>${t === 1 ? 'Under 80 °C' : `From ${t} °C`}</li>`).join('')
 $('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" ></i><small>${paint(heat(t))} ${t} °C</small></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln: ' + paint(heat(1400)) + '</span></b><b style="left:97.5%"><span>Charcoal and bellows: ' + paint(heat(bellows(1350))) + '</span></b></div>'
-const fuelIcons = names => `<span class="burn" aria-hidden="true">${names.split(' ').map(k => `<i class="ico i-fuel-${k}"></i>`).join('')}</span>`
+const FUEL_NAMES = {coke:'Coal coke', coal:'Bituminous coal', tinycoal:'Tiny coal', tinycharcoal:'Tiny charcoal', bunch:'Stick bunch', bundle:'Stick bundle', leaves:'Fallen leaves', forge:'Charcoal forge|Heats vessels, molds and a crucible above it', blast:'Blast furnace|Turns iron into pig iron', firepit:'Firepit|Burns logs, sticks and kindling'}
+const fuelTip = (k, t) => (FUEL_NAMES[k] || cased(k.replace(/^log-(.*)/, '$1 log').replace('_', ' '))) + (t ? `|${t} °C, or ${bellows(t)} °C with bellows` : '')
+const fuelIcons = (names, t) => `<span class="burn" aria-hidden="true">${names.split(' ').map(k => `<i class="ico i-fuel-${k}" data-tip="${fuelTip(k, t)}"></i>`).join('')}</span>`
 $('fuels').innerHTML = FUELS.map(([where, art, list]) => `<h4>${fuelIcons(art)}${where}</h4><div class="melt fuel">${list.map(([n, t, k]) => { const air = bellows(t), c = h => HEAT.findLast(x => h >= x[1])[2]
-  return `<div><span class="name">${fuelIcons(k)}${n}</span><span class="reach"><i style="width:${t / 22.2}%;background:${c(t)}"></i><i class="air" style="width:${(air - t) / 22.2}%;background-color:${c(air)}"></i></span><small>${paint(heat(t))} ${t}&nbsp;°C<br>Bellows: ${paint(heat(air))} ${air}&nbsp;°C</small></div>` }).join('')}</div>`).join('')
-$('morefuels').innerHTML = Object.entries(MORE_FUELS).map(([k, [n, t]]) => `<li>${fuelIcons(k)}<span>${n}<br><strong>${t} °C</strong></span></li>`).join('')
+  return `<div><span class="name">${fuelIcons(k, t)}${n}</span><span class="reach"><i style="width:${t / 22.2}%;background:${c(t)}"></i><i class="air" style="width:${(air - t) / 22.2}%;background-color:${c(air)}"></i></span><small>${paint(heat(t))} ${t}&nbsp;°C<br>Bellows: ${paint(heat(air))} ${air}&nbsp;°C</small></div>` }).join('')}</div>`).join('')
+$('morefuels').innerHTML = Object.entries(MORE_FUELS).map(([k, [n, t]]) => `<li>${fuelIcons(k, t)}<span>${n}<br><strong>${t} °C</strong></span></li>`).join('')
 const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span class="count">${n}</span>` : ''}</div>`
 const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
 const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`
