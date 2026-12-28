@@ -55,6 +55,7 @@ select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
 .pot{position:relative;flex:1 1 170px;height:168px;background:#231d17;border:6px solid #4c4238;border-top-width:0;border-radius:0 0 12px 12px;overflow:hidden;display:flex;flex-direction:column-reverse}
 .pot.small{border-color:#a4553a;border-radius:0 0 46px 46px}
 .pot i{display:block;transition:height .35s,background-color 1.2s;background-image:repeating-linear-gradient(90deg,#0002 0 8px,#fff2 8px 16px,#0000 16px 24px);border-top:3px solid #fff5;color:#fff;font:700 14px/1 "Atkinson Hyperlegible",sans-serif;overflow:hidden}
+.pot i.rest{flex:none;min-height:30px;position:relative}.pot i.rest span{top:auto;bottom:4px;left:50%;right:auto;transform:translateX(-50%);padding:3px 8px;background:#171310;white-space:nowrap;font-weight:700}
 .pot.hot i{background-color:var(--ember)!important;border-color:#fff3b0;animation:glow .5s steps(3) infinite alternate}
 @keyframes glow{to{filter:brightness(1.35)}}
 .pot span{position:absolute;top:8px;left:0;right:0;text-align:center;color:#eee4dc;font-size:15px;text-shadow:1px 1px 0 #000}
@@ -400,27 +401,39 @@ function nextLoad(alloy, vessel, goalMb, stock, suggested, careful = true) {
   for (const p of load.parts) if (!(p.metal in powder)) p.take.forEach(([k, n]) => inv[p.metal][k] -= n)
   return {load, inv, washed, repacked}
 }
-// Everything to collect for a goal of any size, given one kind of piece per metal, and how to split it into loads.
-function plan(alloy, vessel, ingots, pick) {
+// The next load on top of `rest` mB already melted in there, or in place of it (`pour`) when both don't fit.
+function topUp(alloy, vessel, goalMb, stock, suggested, rest) {
+  const next = nextLoad(alloy, vessel, goalMb - rest, stock, suggested)
+  return rest && next.load && next.load.total + rest > VESSELS[vessel].cap ? {...nextLoad(alloy, vessel, goalMb, stock, suggested), pour:true} : next
+}
+// Everything to collect for a goal of any size, on top of `rest` mB already melted, given one kind of piece per metal, and how to split it into loads.
+function plan(alloy, vessel, ingots, pick, rest = 0) {
   const inv = {}, need = {}, loads = []
   for (const m in ALLOYS[alloy]) inv[m] = Object.fromEntries((WASH[pick[m]] ? ['powder', 'pellet', 'briquet'] : [pick[m]]).map(k => [k, 9999]))
+  const last = rest && batch(alloy, vessel, ingots * 100 - rest, inv)
+  if (last && last.total + rest >= ingots * 100 && last.total + rest <= VESSELS[vessel].cap) return {need:Object.fromEntries(last.parts.map(p => [p.metal, p.mb])), loads:[{...last, times:1}], makes:Math.floor((last.total + rest) / 100)}
   const full = batch(alloy, vessel, ingots * 100, inv), per = full ? Math.floor(full.total / 100) : 0
   if (!per) return null
-  const times = Math.max(1, Math.floor(ingots / per)), rest = ingots - times * per
-  loads.push({...full, times}); if (rest > 0) loads.push({...batch(alloy, vessel, rest * 100, inv), times:1})
+  const times = Math.max(1, Math.floor(ingots / per)), more = ingots - times * per
+  loads.push({...full, times}); if (more > 0) loads.push({...batch(alloy, vessel, more * 100, inv), times:1})
   for (const l of loads) for (const p of l.parts) need[p.metal] = (need[p.metal] || 0) + p.mb * l.times
   return {need, loads, makes:loads.reduce((t, l) => t + Math.floor(l.total / 100) * l.times, 0)}
 }
-// What a pile of pieces melts into: an alloy or metal name, or null for unknown metal.
-function identify(mix) {
-  const mb = {}
+// What a pile of pieces, with any metal already melted, makes: an alloy or metal name, or null for unknown metal.
+function identify(mix, rest) {
+  const mb = {...rest?.mb}
   for (const m in mix) for (const k in mix[m]) if (mix[m][k]) mb[m] = (mb[m] || 0) + mix[m][k] * METALS[m][2][k][1]
-  const metals = Object.keys(mb), total = metals.reduce((t, m) => t + mb[m], 0)
+  const metals = Object.keys(mb), total = Math.round(metals.reduce((t, m) => t + mb[m], 0)), near = 1e-6 // leftovers have fractions
   const name = metals.length === 1 ? METALS[metals[0]][0] : Object.keys(ALLOYS).find(a => {
     const r = ALLOYS[a]
-    return Object.keys(r).length === metals.length && metals.every(m => r[m] && mb[m] * 100 >= r[m][0] * total && mb[m] * 100 <= r[m][1] * total)
+    return Object.keys(r).length === metals.length && metals.every(m => r[m] && mb[m] * 100 >= r[m][0] * total - near && mb[m] * 100 <= r[m][1] * total + near)
   }) || null
   return {mb, total, name}
+}
+// What stays liquid once every whole ingot is cast.
+function leftover({mb, total, name}) {
+  const rest = total % 100
+  return rest ? {name, total:rest, mb:Object.fromEntries(Object.entries(mb).map(([m, x]) => [m, x * rest / total]))} : null
 }
 // Packs powder tightly but keeps enough loose to make up any smaller amount.
 function pack(powder) {
@@ -501,11 +514,19 @@ const cap = () => VESSELS[s.vessel].cap, plural = n => `${n} ingot${n === 1 ? ''
 const amount = mb => mb < 100 ? `${mb} mB` : plural(Math.floor(mb / 100)) + (mb % 100 ? ` + ${mb % 100} mB` : '')
 
 const fits = a => Object.keys(ALLOYS[a]).every(m => usable(m, 'small').length) // some metals only come as ingots, which need a crucible
-const FRESH = {alloy:'Bronze', vessel:'small', goal:4, step:1, inv:{}, mix:{}, pick:{}, done:0}
+const FRESH = {alloy:'Bronze', vessel:'small', goal:4, step:1, inv:{}, mix:{}, rest:null, pick:{}, done:0}
 let s, last = null, out = null, busy = false, note = '', openMetal, openFor
 
 const move = (from, to, m, k, n) => { (from[m] ??= {})[k] = (from[m][k] || 0) - n; (to[m] ??= {})[k] = (to[m][k] || 0) + n }
 const pullOut = () => { for (const m in s.mix) for (const k in s.mix[m]) move(s.mix, s.inv, m, k, s.mix[m][k]); s.mix = {} }
+// Metal still melted from the last load. A crucible adds the next load to it; a vessel won't open until it is poured out.
+const kept = () => s.vessel === 'crucible' && s.rest || null
+const inside = () => identify(s.mix, s.rest)
+function pourOut(full) {
+  if (!s.rest || s.vessel !== 'small' && !full) return ''
+  const mb = s.rest.total; s.rest = null
+  return `First pour the ${mb} mB left over into a mold, because ${full ? "this load needs the room" : "the vessel won't open with metal in it"}. `
+}
 // Washes every ore of one grade and packs the powder.
 function wash(m, k) {
   const inv = s.inv[m], n = inv[k], got = Object.entries(pack(n * WASH[k])).filter(x => x[1])
@@ -515,7 +536,7 @@ function wash(m, k) {
 }
 // How many of a piece still fit, by volume and, in a vessel, by slots.
 function room(m, k, want) {
-  let n = Math.min(want, s.inv[m]?.[k] || 0, Math.floor((cap() - identify(s.mix).total) / METALS[m][2][k][1]))
+  let n = Math.min(want, s.inv[m]?.[k] || 0, Math.floor((cap() - identify(s.mix, kept()).total) / METALS[m][2][k][1]))
   const have = s.mix[m]?.[k] || 0
   while (n > 0 && slotsUsed({...s.mix, [m]:{...s.mix[m], [k]:have + n}}) > VESSELS[s.vessel].slots) n--
   return n
@@ -529,7 +550,7 @@ function source(t) {
   return t <= 1350 ? 'Charcoal works' : t <= 1415 ? 'Needs coal' : 'Needs coke or bellows'
 }
 
-const left = () => Math.max(0, s.goal - s.done)
+const left = () => Math.max(0, s.goal - s.done), wanted = () => left() * 100 - (kept()?.total || 0)
 // mB of one metal on hand, in the pot or not, that this vessel can take once washed.
 const have = m => Object.entries(METALS[m][2]).filter(([k]) => s.vessel !== 'small' || k !== 'ingot').reduce((t, [k, [, mb]]) => t + mb * ((s.inv[m]?.[k] || 0) + (s.mix[m]?.[k] || 0)), 0)
 const kinds = m => Object.keys(METALS[m][2]).filter(k => WASH[k] || usable(m, s.vessel).some(([u]) => u === k))
@@ -537,11 +558,11 @@ const picked = m => { const L = kinds(m), k = s.pick[m]; return L.includes(k) ? 
 const many = (m, k, n) => { const w = METALS[m][2][k][0].toLowerCase(); return n === 1 || /(powder|gravel|cobble|stone|dust|grit)$/.test(w) ? w : w + 's' }
 let planned, plannedFor
 function getPlan() {
-  const pick = Object.fromEntries(Object.keys(ALLOYS[s.alloy]).map(m => [m, picked(m)])), key = JSON.stringify([s.alloy, s.vessel, left(), pick])
-  if (key !== plannedFor) { plannedFor = key; planned = plan(s.alloy, s.vessel, left(), pick) }
+  const pick = Object.fromEntries(Object.keys(ALLOYS[s.alloy]).map(m => [m, picked(m)])), key = JSON.stringify([s.alloy, s.vessel, wanted(), pick])
+  if (key !== plannedFor) { plannedFor = key; planned = plan(s.alloy, s.vessel, left(), pick, kept()?.total) }
   return planned
 }
-const covered = () => { const recipe = Object.entries(ALLOYS[s.alloy]); return covers(recipe, recipe.map(([m]) => have(m)), left() * 100) }
+const covered = () => { const recipe = Object.entries(ALLOYS[s.alloy]); return covers(recipe, recipe.map(([m]) => have(m)), wanted()) }
 const missing = m => Math.ceil(Math.max(0, getPlan().need[m] - have(m)) / METALS[m][2][picked(m)][1])
 function drawNeeds() {
   const n = left(), p = n ? getPlan() : null
@@ -558,12 +579,13 @@ function drawNeeds() {
 <div class="prog"><i style="width:${ok ? 100 : got / mb * 100}%"></i></div>
 <p>${ok ? `<strong>You have enough.</strong> ${got} mB on hand.` : (got ? `You have ${got} of ${mb} mB. <strong>Get ${more} more.</strong>` : `${mb} mB in all.`) + (WASH[k] ? ' Wash before melting.' : '')}</p>
 <div class="row">${ok ? '' : `<button class="b go" data-m="${m}" data-got ${busy ? 'disabled' : ''}>I have these</button>`}<button class="b" data-m="${m}" data-open>Enter my count</button></div></div>` }).join('')
-  $('loads').innerHTML = p.loads.map(l => `<div class="load"><strong>${l.times === 1 ? '1 load' : l.times + ' loads of'}</strong><div class="row">${l.parts.flatMap(({metal, take}) => take.map(([k, c]) => `<div class="slot" role="img" aria-label="${c} ${METALS[metal][0]} ${many(metal, k, c)}">${icon(metal, k)}<span class="count">${c}</span></div>`)).join('')}</div><span>makes ${plural(Math.floor(l.total / 100))}${l.times > 1 ? ' each' : ''}</span></div>`).join('')
+  $('loads').innerHTML = p.loads.map(l => `<div class="load"><strong>${l.times === 1 ? '1 load' : l.times + ' loads of'}</strong><div class="row">${l.parts.flatMap(({metal, take}) => take.map(([k, c]) => `<div class="slot" role="img" aria-label="${c} ${METALS[metal][0]} ${many(metal, k, c)}">${icon(metal, k)}<span class="count">${c}</span></div>`)).join('')}</div><span>makes ${plural(p.loads.length + l.times > 2 ? Math.floor(l.total / 100) : p.makes)}${l.times > 1 ? ' each' : ''}</span></div>`).join('')
     + (p.makes > n ? `<p style="margin-top:10px">This makes ${p.makes}, because these sizes don't add up to exactly ${n}. Smaller pieces can.</p>` : '')
+    + (kept() ? `<p style="margin-top:10px">The ${kept().total} mB left in the crucible melts in with your next load.</p>` : '')
 }
 
 function drawBench() {
-  const recipe = Object.entries(ALLOYS[s.alloy]), now = identify(s.mix), need = Math.max(...recipe.map(([m]) => METALS[m][1])), slots = VESSELS[s.vessel].slots
+  const recipe = Object.entries(ALLOYS[s.alloy]), now = inside(), pieces = identify(s.mix), idle = !pieces.total, where = s.vessel === 'small' ? 'vessel' : 'crucible', need = Math.max(...recipe.map(([m]) => METALS[m][1])), slots = VESSELS[s.vessel].slots
   $('pick').innerHTML = `${alloyIcon(s.alloy)}<span>${s.alloy}</span>`
   all('#alloys button').forEach(b => { const on = b.dataset.a === s.alloy; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 })
   all('[data-v]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === s.vessel); b.disabled = busy || (b.dataset.v === 'small' && !fits(s.alloy)) })
@@ -571,7 +593,7 @@ function drawBench() {
   $('needt').innerHTML = `${paint(heat(need))}<br>${need} °C`; $('source').textContent = source(need)
   $('tube').style.setProperty('--need', need / 20); $('tube').style.setProperty('--t', busy ? need / 20 : 4)
   $('pot').className = `pot ${s.vessel}${busy ? ' hot' : ''}`
-  $('pot').innerHTML = recipe.map(([m]) => `<i style="height:${(now.mb[m] || 0) / cap() * 100}%;background-color:${HUE[m]}${now.mb[m] ? '' : ';border:0'}"></i>`).join('') + `<span>${now.total} of ${cap()} mB</span>`
+  $('pot').innerHTML = (s.rest ? `<i class="rest" style="height:${s.rest.total / cap() * 100}%;background-color:${restHue(s.rest)}"><span>${s.rest.total} mB left over</span></i>` : '') + recipe.map(([m]) => `<i style="height:${(pieces.mb[m] || 0) / cap() * 100}%;background-color:${HUE[m]}${pieces.mb[m] ? '' : ';border:0'}"></i>`).join('') + `<span>${now.total} of ${cap()} mB</span>`
   const stacks = recipe.flatMap(([m]) => Object.entries(s.mix[m] || {}).flatMap(([k, n]) => s.vessel === 'crucible' ? (n ? [[m, k, n]] : []) : Array.from({length:Math.ceil(n / STACK)}, (_, i) => [m, k, Math.min(STACK, n - i * STACK)])))
   const shown = Math.max(s.vessel === 'small' ? 4 : 9, stacks.length)
   $('slots').className = s.vessel
@@ -579,18 +601,18 @@ function drawBench() {
     return p ? `<button class="slot" ${busy ? 'disabled' : ''} data-m="${p[0]}" data-k="${p[1]}" data-c="${p[2]}" aria-label="Take out ${METALS[p[0]][0]} ${METALS[p[0]][2][p[1]][0]}, ${p[2]} in slot">${icon(p[0], p[1])}<span class="count">${p[2]}</span></button>` : '<div class="slot" style="cursor:default"></div>' }).join('')
   $('slotnote').textContent = s.vessel === 'small' ? 'Click a slot to take pieces out.' : (fits(s.alloy) ? '' : 'This one needs ingots, so only a crucible works. ') + 'Click a slot to take pieces out. In game, keep feeding the crucible as pieces melt.'
   const good = now.name && ALLOYS[now.name]
-  $('out').className = 'out ' + (busy ? 'hot' : out && !now.total ? 'done' : !now.total || (now.name && !good) ? '' : good ? 'ok' : 'bad')
-  $('fill').classList.toggle('go', !good && left() > 0 && covered())
-  $('outslot').innerHTML = out && !now.total ? alloyIcon(out.name) + `<span class="count">${Math.floor(out.total / 100)}</span>` : good ? alloyIcon(now.name) + `<span class="count">${Math.floor(now.total / 100)}</span>` : ''
-  $('made').textContent = busy ? 'Melting…' : out && !now.total ? `Made ${amount(out.total)}` : !now.total ? 'Empty' : now.name || 'Unknown metal'
-  $('why').textContent = busy ? '' : out && !now.total ? out.name + (METALS[alloyKey(out.name)] ? ', added to your pieces.' : '.') + (left() ? ` ${left()} to go.` : ' That is all of them.')
-    : !now.total ? (recipe.some(([m]) => Object.values(s.inv[m] || {}).some(n => n)) ? 'Click pieces below, or let me fill it.' : 'Enter the pieces you have below.') : good ? amount(now.total) + ' when melted.' : now.name ? 'Only one metal so far.' : 'Get every mark into the green.'
-  $('melt').disabled = busy || !good; $('empty').disabled = busy || !now.total; $('undo').disabled = busy || !last; $('fill').disabled = busy
+  $('out').className = 'out ' + (busy ? 'hot' : out && idle ? 'done' : idle || (now.name && !good) ? '' : good ? 'ok' : 'bad')
+  $('fill').classList.toggle('go', (idle || !good) && left() > 0 && covered())
+  $('outslot').innerHTML = out && idle ? alloyIcon(out.name) + `<span class="count">${Math.floor(out.total / 100)}</span>` : good && !idle ? alloyIcon(now.name) + `<span class="count">${Math.floor(now.total / 100)}</span>` : ''
+  $('made').textContent = busy ? 'Melting…' : out && idle ? (out.total < 100 ? 'Not a full ingot' : `Made ${plural(Math.floor(out.total / 100))}`) : idle ? (s.rest ? `${s.rest.total} mB left` : 'Empty') : now.name || 'Unknown metal'
+  $('why').textContent = busy ? '' : out && idle ? out.name + (METALS[alloyKey(out.name)] && out.total >= 100 ? ', added to your pieces.' : '.') + (s.rest ? ` ${s.rest.total} mB is left in the ${where}.` : ` Nothing is left in the ${where}.`) + (left() ? ` ${left()} to go.` : ' That is all of them.')
+    : idle && s.rest ? `${s.rest.name}, still in the ${where}. ` + (kept() ? 'Your next load melts in with it.' : 'Pour it out before your next load.') : idle ? (recipe.some(([m]) => Object.values(s.inv[m] || {}).some(n => n)) ? 'Click pieces below, or let me fill it.' : 'Enter the pieces you have below.') : good ? amount(now.total) + ' when melted.' : now.name ? 'Only one metal so far.' : 'Get every mark into the green.'
+  $('melt').disabled = busy || !good || idle; $('empty').textContent = idle && s.rest ? 'Pour it out' : 'Take it all out'; $('empty').disabled = busy || !now.total; $('undo').disabled = busy || !last; $('fill').disabled = busy
   const low = recipe.some(([m, [lo]]) => (now.mb[m] || 0) / now.total * 100 < lo)
   $('bars').innerHTML = recipe.map(([m, [lo, hi]]) => {
     const mb = now.mb[m] || 0, p = now.total ? mb / now.total * 100 : 0, rest = now.total - mb
-    const a = Math.ceil(lo * rest / (100 - lo) / 5) * 5 - mb, z = mb - Math.floor(hi * rest / (100 - hi) / 5) * 5
-    const say = !now.total ? '' : p < lo ? `Add ${a} mB` : p > hi ? (!rest ? 'Add the others' : low ? 'Too much' : `Take out ${z} mB`) : 'In range'
+    const five = x => Math.ceil(x / 5 - 1e-6) * 5, a = five(lo * rest / (100 - lo) - mb), z = five(mb - hi * rest / (100 - hi))
+    const say = idle ? '' : p < lo ? `Add ${a} mB` : p > hi ? (!rest ? 'Add the others' : low ? 'Too much' : `Take out ${z} mB`) : 'In range'
     return `<div class="metal"><span><strong>${METALS[m][0]}</strong> ${now.total ? +p.toFixed(1) + '%, ' : ''}needs ${lo}–${hi}%</span><p>${say}</p><div class="bar"><i style="left:${lo}%;width:${hi - lo}%"></i>${now.total ? `<b style="left:${p}%"></b>` : ''}</div></div>` }).join('')
   $('fillnote').textContent = note
   drawNeeds()
@@ -616,15 +638,16 @@ function helpFor(m) {
   if (a) return `<p>You alloy this one yourself. <button class="b" data-go="${a}">Make ${name}</button></p>`
   return VEINS.some(v => v[0] === m) ? `<p><a href="#where-to-dig" data-find="${m}">Where to find ${m === 'iron' ? 'iron' : name}</a></p>` : `<p><a href="${m.includes('steel') ? '#steel' : '#pieces'}">How to get ${name}</a></p>`
 }
+const restHue = ({name, mb}) => ALLOY_HUE[name] || HUE[alloyKey(name)] || HUE[Object.keys(mb).sort((a, b) => mb[b] - mb[a])[0]]
 const change = f => { last = structuredClone(s); out = null; note = ''; f(); }
 
 $('alloys').innerHTML = Object.keys(ALLOYS).map(a => `<button role="radio" data-a="${a}" data-tip="${a}|${cased(Object.entries(ALLOYS[a]).map(([m, [lo, hi]]) => `${METALS[m][0].toLowerCase()} ${lo}–${hi}%`).join(', '))}">${alloyIcon(a)}${a}</button>`).join('')
-const choose = a => { if (busy || a === s.alloy) return; change(() => { pullOut(); s.alloy = a; s.done = 0 }); draw() }
+const choose = a => { if (busy || a === s.alloy) return; change(() => { pullOut(); s.rest = null; s.alloy = a; s.done = 0 }); draw() }
 const openPick = on => { $('alloys').hidden = !on; $('pick').setAttribute('aria-expanded', on); if (on) masks() }
 $('pick').onclick = () => { openPick($('alloys').hidden); if (!$('alloys').hidden) document.querySelector('#alloys [aria-checked=true]').focus() }
 $('alloys').onclick = e => { const b = e.target.closest('button'); if (b) { choose(b.dataset.a); openPick(false); $('pick').focus() } }
 $('alloys').onkeydown = e => { if (e.key === 'Escape') { openPick(false); $('pick').focus() } const d = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[e.key]; if (!d) return; e.preventDefault(); const L = Object.keys(ALLOYS), a = L[(L.indexOf(s.alloy) + d + L.length) % L.length]; choose(a); document.querySelector(`[data-a="${a}"]`).focus() }
-all('[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v === s.vessel) return; change(() => { pullOut(); s.vessel = b.dataset.v }); draw() })
+all('[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v === s.vessel) return; change(() => { pullOut(); s.rest = null; s.vessel = b.dataset.v }); draw() })
 all('[data-n]').forEach(b => b.onclick = () => { s.step = +b.dataset.n; drawBench() })
 $('metals').onclick = e => { const b = e.target.closest('button'); if (b) { openMetal = b.dataset.m; draw(); document.querySelector(`#metals [data-m="${openMetal}"]`).focus() } }
 $('metals').onchange = e => { openMetal = e.target.value || Object.keys(ALLOYS[s.alloy])[0]; draw(); document.querySelector('#metals select').focus() }
@@ -632,13 +655,13 @@ $('inv').onclick = e => { const {go, find} = e.target.dataset; if (go) return ch
   const {m, k} = b.dataset
   if (WASH[k]) { change(() => { const said = wash(m, k); note = said }); return drawBench() }
   const n = room(m, k, e.shiftKey ? STACK : s.step)
-  if (n) change(() => move(s.inv, s.mix, m, k, n)); else note = s.vessel === 'small' ? 'No room: the vessel has 4 slots of 16 and holds 3000 mB.' : 'The crucible is full.'
+  if (n) change(() => { const said = pourOut(); move(s.inv, s.mix, m, k, n); note = said }); else note = s.vessel === 'small' ? 'No room: the vessel has 4 slots of 16 and holds 3000 mB.' : 'The crucible is full.'
   drawBench() }
 $('inv').oninput = ({target:t}) => { last = null; out = null; note = ''; (s.inv[t.dataset.m] ??= {})[t.dataset.k] = int(t.value, 0, 9999); drawBench() }
 $('slots').onclick = e => { const b = e.target.closest('button'); if (b) { change(() => move(s.mix, s.inv, b.dataset.m, b.dataset.k, Math.min(e.shiftKey ? STACK : s.step, +b.dataset.c))); drawBench() } }
-$('empty').onclick = () => { change(pullOut); drawBench() }
+$('empty').onclick = () => { change(() => { if (identify(s.mix).total) pullOut(); else s.rest = null }); drawBench() }
 $('undo').onclick = () => { s = last; last = null; out = null; note = ''; draw() }
-$('clear').onclick = () => { if (!busy) { change(() => { s.inv = {}; s.mix = {} }); draw() } }
+$('clear').onclick = () => { if (!busy) { change(() => { s.inv = {}; s.mix = {}; s.rest = null }); draw() } }
 const aim = n => { s.goal = int(n, 1, 999); s.done = 0; note = ''; drawBench() }
 $('goal').oninput = e => aim(e.target.value)
 let held
@@ -661,25 +684,29 @@ $('needs').onclick = e => {
 }
 $('goal').onchange = () => { $('goal').value = s.goal } // no redraw: it would swallow the click that left the field
 $('fill').onclick = () => {
+  let poured
   change(() => { pullOut(); if (!left()) s.done = 0 })
-  const all = left() * 100, {load:m, inv, washed, repacked} = nextLoad(s.alloy, s.vessel, all, s.inv, getPlan()?.loads[0])
+  const {load:m, inv, washed, repacked, pour} = topUp(s.alloy, s.vessel, left() * 100, s.inv, getPlan()?.loads[0], kept()?.total || 0)
+  if (m) poured = pourOut(pour)
+  const all = wanted(), extra = left() * 100 - all
   s.inv = inv
   if (m) for (const p of m.parts) for (const [k, n] of p.take) (s.mix[p.metal] ??= {})[k] = n
-  if (m && m.total >= 100 && m.total < all && covered()) note = `This load makes ${Math.floor(m.total / 100)} of ${left()}. Melt it, then fill again.`
+  if (m && m.total >= 100 && m.total < all && covered()) note = `This load makes ${Math.floor((m.total + extra) / 100)} of ${left()}. Melt it, then fill again.`
   else if (!m || m.total < all) {
-    const recipe = Object.entries(ALLOYS[s.alloy]), short = recipe.map(([x, [lo]]) => [METALS[x][0].toLowerCase(), Math.ceil((lo * all / 100 - have(x)) / 5) * 5]).filter(x => x[1] > 0), total = recipe.reduce((t, [x]) => t + have(x), 0)
-    note = (m ? 'This is the most you can load now. ' : 'No valid mix from these pieces. ') + (short.length ? `For ${left()} you need at least ${short.map(([n, mb]) => `${mb} mB more ${n}`).join(', ')}.` : total < all ? `${plural(left())} take${left() === 1 ? 's' : ''} ${all} mB and you have ${total} mB in all.` : `The sizes you have don't add up to ${left()}${s.vessel === 'small' ? ' in 4 slots' : ''}.`)
+    const recipe = Object.entries(ALLOYS[s.alloy]), short = recipe.map(([x, [lo]]) => [METALS[x][0].toLowerCase(), Math.ceil((lo * all / 100 - have(x)) / 5) * 5]).filter(x => x[1] > 0), total = recipe.reduce((t, [x]) => t + have(x), extra)
+    note = (m ? 'This is the most you can load now. ' : 'No valid mix from these pieces. ') + (short.length ? `For ${left()} you need at least ${short.map(([n, mb]) => `${mb} mB more ${n}`).join(', ')}.` : total < all + extra ? `${plural(left())} take${left() === 1 ? 's' : ''} ${all + extra} mB and you have ${total} mB in all.` : `The sizes you have don't add up to ${left()}${s.vessel === 'small' ? ' in 4 slots' : ''}.`)
   }
   const metal = x => METALS[x][0].toLowerCase().replace('cast ', ''), pieces = L => listed(Object.entries(L).filter(x => x[1]).map(([k, n]) => `${n} ${k}${n > 1 && k !== 'powder' ? 's' : ''}`), ' and ')
   const jobs = washed.map(([x, k, n]) => `Wash ${n} ${k} ${metal(x)} ore.`).concat(repacked.map(([x, use, keep]) => `Pack the ${metal(x)} powder: ${pieces(use) || 'none'} for this load${pieces(keep) && `, keep ${pieces(keep)}`}.`))
   if (jobs.length) note = jobs.join(' ') + (note && ' ' + note)
+  if (poured) note = poured + note
   drawBench()
 }
 $('melt').onclick = () => {
-  const r = identify(s.mix), before = structuredClone(s)
+  const r = inside(), before = structuredClone(s)
   out = null; note = ''; busy = true; drawBench()
   setTimeout(() => {
-    busy = false; last = before; s.mix = {}; s.done += Math.floor(r.total / 100); out = {name:r.name, total:r.total}
+    busy = false; last = before; s.mix = {}; s.rest = leftover(r); s.done += Math.floor(r.total / 100); out = {name:r.name, total:r.total}
     const k = alloyKey(r.name); if (METALS[k]) (s.inv[k] ??= {}).ingot = (s.inv[k].ingot || 0) + Math.floor(r.total / 100)
     drawBench()
   }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700)
