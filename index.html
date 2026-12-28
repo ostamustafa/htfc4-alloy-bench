@@ -115,6 +115,7 @@ select,input{font-family:inherit;background:#f4f4f4;padding:4px 8px}
 .lines b{position:absolute;top:-6px;bottom:0;border-left:3px dashed #a3210b}
 .lines b>span{position:absolute;bottom:100%;right:-2px;white-space:nowrap;font-size:14px;line-height:1.2;color:#7d1605}
 .lines b:nth-child(2)>span{bottom:calc(100% + 26px)}
+#fuels h4{font:23px/1.1 var(--px);margin:18px 0 8px}.fuel{margin-top:0}.fuel div{grid-template-columns:165px minmax(0,1fr) 270px;line-height:1.35;padding:5px 0;border-top:2px solid #d2bf8c}.reach{display:flex}.fuel .air{border-left:0;background-image:repeating-linear-gradient(45deg,#0005 0 4px,#0000 4px 10px)}.fuel small{font-size:14px;line-height:1.7}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px 26px;margin-top:18px}
 .card h3{margin-bottom:8px}.card p{font-size:15px;margin-top:8px}
 .make{display:flex;align-items:center;gap:10px}.make .slot{cursor:default;flex:none;width:48px;height:48px}.make .slot:hover{background:var(--slot)}.make .ico{width:36px;height:36px}
@@ -129,7 +130,7 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 @media(hover:none){.mouse{display:none}}
 @media(max-width:860px){.bench{grid-template-columns:auto minmax(0,1fr)}.recipe{grid-column:1/-1}}
 @media(max-width:760px){#inv{gap:14px 6px}.cell{grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;text-align:center;font-size:14px}.cell input{width:72px}#metals select{margin-left:0}}
-@media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr;row-gap:0;margin-bottom:6px}.melt small{grid-column:2;line-height:1.3;justify-self:start;position:relative;z-index:1;background:#e9d9b4}.lines{left:106px;right:0}.bench{gap:14px}.goal label,.goal span{flex:0 0 100%}.goal{gap:8px 6px;font-size:28px}.goal .b{min-width:44px;padding-inline:4px}#goal{width:78px}}
+@media(max-width:560px){#alloys{grid-template-columns:repeat(4,minmax(0,1fr))}#metals button{flex:1;min-width:max-content;padding:6px 10px;font-size:21px}#metals .ico{display:none}#alloys button{min-height:72px}button.b{font-size:20px;padding:6px 10px}.bar2 .row{order:1}.clay{padding:12px 8px}#metals select{width:100%;order:-1}.vein{grid-template-columns:44px minmax(0,1fr)}.vein .y,.vein .scale{grid-column:1/-1}.vein>span{display:none}.melt div{grid-template-columns:96px 1fr;row-gap:0;margin-bottom:6px}.melt small{grid-column:2;line-height:1.3;justify-self:start;position:relative;z-index:1;background:#e9d9b4}.lines{left:106px;right:0}.fuel div{grid-template-columns:minmax(0,1fr);gap:4px}.fuel small{grid-column:1}.bench{gap:14px}.goal label,.goal span{flex:0 0 100%}.goal{gap:8px 6px;font-size:28px}.goal .b{min-width:44px;padding-inline:4px}#goal{width:78px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 .deps{border-collapse:collapse;width:100%;max-width:760px;margin:14px 0}.deps th,.deps td{text-align:left;padding:8px 12px 8px 0;border-bottom:2px solid #c9b277;vertical-align:middle}.deps span:not(.count){display:flex;align-items:center;gap:10px}.deps .slot{cursor:default;flex:none}
 @media(max-width:560px){.deps{font-size:14px}.deps span:not(.count){flex-direction:column;align-items:flex-start;gap:4px}}
@@ -213,13 +214,19 @@ footer{color:#cfc8c4;font-size:14px;margin-top:16px}
 <div class="vein" aria-hidden="true"><span></span><span></span><div class="scale" id="scale"></div></div></section>
 
 <section id="heat"><h2>Heat</h2>
-<p>Everything in the vessel has to melt, so the hottest metal in the mix sets the temperature. A pit kiln is enough for all three bronzes. Nickel, iron and steel need a charcoal forge with bellows.</p>
+<p>Everything in the vessel has to melt, so the hottest metal in the mix sets the temperature. A pit kiln is enough for all three bronzes. Nickel, iron and steel need a charcoal forge with bellows, or coal coke.</p>
 <h3 style="margin-top:22px">Heat levels</h3>
 <p>The game shows heat as a colour, not degrees. Each star is a fifth of the way to the next level, so <span data-heat>Orange ★★★★</span> is almost <span data-heat>Yellow</span>.</p>
 <ol class="levels" id="levels"></ol>
 <h3 style="margin-top:22px">What melts when</h3>
 <div class="melt" id="heats"></div>
-<p style="margin-top:14px">Plain charcoal reaches <span data-heat>Yellow White ★★</span> (1350 °C) and coal reaches <span data-heat>White</span> (1415 °C). The pack's quest book says bellows take a forge to 2000 °C, which is <span data-heat>Brilliant White</span>. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
+<h3 style="margin-top:22px">Fuels</h3>
+<p>The solid bar is what a fuel reaches by itself, and the striped part is what bellows add: half as much again, up to 600 °C more. That only lasts while you pump, and it burns fuel faster.</p>
+<div id="fuels"></div>
+<p style="margin-top:14px"><strong>Other logs</strong> fall between willow and hickory: maple 745 °C, palm 730, oak 728, blackwood 720, Douglas fir 707, ash 696, and the rest 608 to 655. <strong>Kindling is cooler still:</strong> bark 250 °C, sawdust 199, pinecones 150 and fallen leaves 100.</p>
+<p style="margin-top:14px"><strong>Charcoal is enough for everything here,</strong> as long as you have bellows. A pit kiln always reaches <span data-heat>White</span> (1400 °C) on straw and logs, whatever the wood.</p>
+<p><strong>No fuel at all:</strong> an Immersive Engineering external heater takes a crucible to <span data-heat>Brilliant White</span> (2000 °C) on power.</p>
+<p><strong>Keep it dry.</strong> Rain takes 300 °C off a firepit or forge. A forge needs open air or a crucible right above it, and a view of the sky from there or beside it.</p></section>
 
 <section id="washing"><h2>Pellets and briquets</h2>
 <p><strong>Poor, normal and rich ore won't melt in this pack.</strong> Wash them into powder first, whatever the metal. Then pack the powder to save slots: 4 powder make a pellet and 4 pellets make a briquet. Pick your ore to see every step.</p>
@@ -425,6 +432,14 @@ function heat(t) {
   const i = HEAT.findLastIndex(h => t >= h[1]), [name, lo] = HEAT[i], next = HEAT[i + 1]?.[1]
   return name + (next ? ' ' + '★'.repeat([1, 2, 3, 4].filter(n => t > lo + n * (next - lo) / 5).length) : '').trimEnd()
 }
+// The hottest a fuel gets with bellows, from the game's code.
+const bellows = t => Math.floor(t + Math.min(600, t / 2))
+// Each fuel's own °C, grouped by what takes it.
+const FUELS = [
+  ['Charcoal forge', [['Coal coke', 1550], ['Coal, bituminous coal', 1415], ['Charcoal, lignite', 1350], ['Bitumen', 1200]]],
+  ['Blast furnace', [['Anthracite', 1620], ['Coal coke', 1550], ['Coal, bituminous coal', 1415], ['Charcoal', 1350]]],
+  ['Firepit', [['Tiny coal', 1415], ['Tiny charcoal', 1350], ['Crimson, warped logs', 1000], ['Stick bunch, stick bundle, wood pellet, wood briquet', 900], ['Hickory log', 762], ['Driftwood', 650], ['Willow log', 603], ['Peat', 600], ['Bagasse', 350], ['Sticks, paper', 300]]],
+]
 //</solver>
 {
 const $ = id => document.getElementById(id), KEY = 'hr4-alloy', all = q => document.querySelectorAll(q)
@@ -503,7 +518,7 @@ const glow = name => { const i = HEAT.findIndex(h => h[0] === name); return `bac
 const paint = text => text.replace(GLOW, (all, name) => `<span class="lvl" style="${glow(name)}">${all}</span>`)
 function source(t) {
   if (s.vessel === 'small' && t <= 1400) return 'Pit kiln works'
-  return t <= 1350 ? 'Charcoal works' : t <= 1415 ? 'Needs coal' : 'Needs bellows'
+  return t <= 1350 ? 'Charcoal works' : t <= 1415 ? 'Needs coal' : 'Needs coke or bellows'
 }
 
 const left = () => Math.max(0, s.goal - s.done)
@@ -664,7 +679,9 @@ drawDig()
 all('[data-heat]').forEach(e => e.innerHTML = paint(e.textContent))
 $('tube').style.background = `linear-gradient(to top,${HEAT.map(([, t, c]) => `${c} ${t / 20}%`).join(',')})`
 $('levels').innerHTML = HEAT.map(([n, t]) => `<li style="${glow(n)}"><strong>${n}</strong>${t === 1 ? 'Under 80 °C' : `From ${t} °C`}</li>`).join('')
-$('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" ></i><small>${paint(heat(t))} ${t} °C</small></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln: ' + paint(heat(1400)) + '</span></b><b style="left:100%"><span>Forge with bellows: ' + paint(heat(2000)) + '</span></b></div>'
+$('heats').innerHTML = Object.entries(METALS).filter(([m]) => !['andesite', 'quartz', 'diamond', 'netherite'].includes(m)).sort((a, b) => a[1][1] - b[1][1]).map(([m, [n, t]]) => `<div><span>${n}</span><i style="width:${t / 20}%;background:${HUE[m]}" ></i><small>${paint(heat(t))} ${t} °C</small></div>`).join('') + '<div class="lines"><b style="left:70%"><span>Pit kiln: ' + paint(heat(1400)) + '</span></b><b style="left:97.5%"><span>Charcoal and bellows: ' + paint(heat(bellows(1350))) + '</span></b></div>'
+$('fuels').innerHTML = FUELS.map(([where, list]) => `<h4>${where}</h4><div class="melt fuel">${list.map(([n, t]) => { const air = bellows(t), c = h => HEAT.findLast(x => h >= x[1])[2]
+  return `<div><span>${n}</span><span class="reach"><i style="width:${t / 22.2}%;background:${c(t)}"></i><i class="air" style="width:${(air - t) / 22.2}%;background-color:${c(air)}"></i></span><small>${paint(heat(t))} ${t}&nbsp;°C<br>Bellows: ${paint(heat(air))} ${air}&nbsp;°C</small></div>` }).join('')}</div>`).join('')
 const box = (html = '', n = 1) => `<div class="slot">${html}${n > 1 ? `<span class="count">${n}</span>` : ''}</div>`
 const table = (...items) => `<div class="craft">${Array.from({length:9}, (_, i) => box(items[i])).join('')}</div>`
 const card = ([title, input, station, output, text]) => `<div class="card"><h3>${title}</h3><div class="make">${input}<div class="arrow">${station}</div>${output}</div><p>${text}</p></div>`

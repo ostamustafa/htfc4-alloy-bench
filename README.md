@@ -28,7 +28,7 @@ If you don't have enough, it tells you what is missing. Your counts are saved in
 | First bronze | From small ores on the ground to your first ingot |
 | Gravel | Panning and sluicing plain gravel, and what each ore deposit gives |
 | Where to dig | The heights and rock types for each ore |
-| Heat | Melting points in degrees and in the game's heat colours, and which fire reaches them |
+| Heat | The game's heat levels, when each metal melts, and how hot every fuel gets with and without bellows |
 | Pellets and briquets | How to wash ore so it melts, with recipe grids |
 | Other pieces | How to get nuggets, rods, andesite, quartz dust and more |
 | Road to steel | From the bloomery to red and blue steel |
