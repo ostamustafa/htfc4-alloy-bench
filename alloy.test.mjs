@@ -81,6 +81,17 @@ for (const alloy in ALLOYS) for (const vessel in VESSELS) {
   const stock = {copper:{briquet:8, pellet:9}, zinc:{briquet:3, pellet:5}, bismuth:{briquet:2, pellet:7}}, x = nextLoad('Bismuth bronze', 'crucible', 1400, stock, p)
   assert.equal(x.load.total, 1400); assert.deepEqual([x.washed, x.repacked], [[], []])
 }
+// never 4 of a small piece where a bigger one would do: in what to collect, and in each load wherever a slot is free
+for (const alloy in ALLOYS) for (const vessel in VESSELS) for (const goal of [1, 2, 7, 10, 14, 30, 40, 57]) {
+  const pick = Object.fromEntries(Object.keys(ALLOYS[alloy]).map(m => [m, METALS[m][2].briquet ? ['powder', 'pellet', 'briquet'] : usable(m, vessel).slice(0, 1).map(([k]) => k)]))
+  const p = Object.values(pick).every(L => L.length) && plan(alloy, vessel, goal, pick); if (!p) continue
+  const tag = JSON.stringify([alloy, vessel, goal, p])
+  for (const L of Object.values(p.pieces)) assert(!(L.powder >= 4 || L.pellet >= 4), tag)
+  for (const l of p.loads) { const mix = Object.fromEntries(l.parts.map(x => [x.metal, Object.fromEntries(x.take)]))
+    for (const m in mix) for (const [a, b] of [['powder', 'pellet'], ['pellet', 'briquet']]) if (mix[m][a] >= 4) assert(slotsUsed({...mix, [m]:{...mix[m], [a]:mix[m][a] % 4, [b]:(mix[m][b] || 0) + Math.floor(mix[m][a] / 4)}}) > VESSELS[vessel].slots, tag) }
+}
+// washing one metal's ore leaves another metal's pellets as they are
+assert(nextLoad('Bismuth bronze', 'crucible', 1400, {copper:{normal:30}, zinc:{normal:14}, bismuth:{pellet:14}}).repacked.every(([m]) => m !== 'bismuth'))
 // leftovers: melting what the plan asks for on top of them still makes the goal, and never overfills
 let tops = 0
 for (const alloy in ALLOYS) for (const rest of [5, 30, 65, 95]) for (const goal of [1, 4, 39, 40, 41, 90]) {
@@ -107,14 +118,11 @@ assert.equal(identify({copper:{pellet:4}, tin:{small:0}}).name, 'Copper')
 assert.equal(identify({}).total, 0)
 assert(!usable('steel', 'small').some(([k]) => k === 'ingot'))
 for (const m in METALS) for (const v in VESSELS) assert(!usable(m, v).some(([k]) => WASH[k]))
-// washed ore keeps its worth, and any smaller amount can still be made from it
+// washed ore keeps its worth and is packed tightly
 for (const k in WASH) assert.equal(WASH[k] * METALS.copper[2].powder[1], METALS.copper[2][k][1])
 for (let n = 1; n <= 200; n++) {
   const g = pack(n); assert.equal(g.powder + g.pellet * 4 + g.briquet * 16, n)
-  for (let want = 0; want <= n; want++) {
-    const b = Math.min(g.briquet, want >> 4), p = Math.min(g.pellet, (want - b * 16) >> 2)
-    assert(want - b * 16 - p * 4 <= g.powder, `${want} of ${n}`)
-  }
+assert(g.powder < 4 && g.pellet < 4, `${n} packed loosely`)
 }
 // heat levels, worked out by hand from the game's cut-offs
 for (const [t, name] of Object.entries({1:'Warming', 79:'Warming ★★★★', 80:'Hot', 230:'Very Hot', 270:'Very Hot ★', 420:'Very Hot ★★★', 929:'Bright Red ★★★★', 930:'Orange', 985:'Orange ★', 1060:'Orange ★★★', 1080:'Orange ★★★★', 1350:'Yellow White ★★', 1400:'White', 1453:'White ★★', 1485:'White ★★★★', 1535:'Brilliant White', 2000:'Brilliant White'})) assert.equal(heat(+t), name)

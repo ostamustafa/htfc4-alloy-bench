@@ -305,53 +305,55 @@ const ALLOYS = {
   'Diamond steel':{black_steel:[50,75],diamond:[25,50]},
   'Nethersteel':{steel:[50,70],netherite:[20,30],silver:[10,20]},
 }
-// A vessel slot holds a stack, so fewer stacks are better. A crucible slot holds one item, so fewer items are.
+// A vessel slot holds a stack. A crucible slot holds one item, but you keep feeding it, so its slots never run out.
 const VESSELS = {small:{cap:3000,slots:4}, crucible:{cap:4000,slots:Infinity}}
-const UNIT = 5, STACK = 16, SLOT = 10000 // every amount is a multiple of 5 mB; SLOT makes fewer stacks beat fewer items
+const UNIT = 5, STACK = 16 // every amount is a multiple of 5 mB
 
 const PACK = {powder:1, pellet:4, briquet:16} // powder in each
 const usable = (metal, vessel) => Object.entries(METALS[metal][2]).filter(([k]) => !WASH[k] && (vessel !== 'small' || k !== 'ingot')) // ingots are too big for a small vessel
 
-// Cheapest way to reach every amount of one metal from the pieces on hand.
+// Fewest pieces to reach every amount of one metal from the pieces on hand, for each number of slots they fill.
 // With `free`, powder can be packed and unpacked at will, so its three forms share the one total under powder.
-function reach(items, max, free, single) {
+function reach(items, max, free, slots) {
   if (free) items = [...items.filter(([k]) => k in PACK), ...items.filter(([k]) => !(k in PACK))]
-  let cost = Array(max + 1).fill(Infinity); cost[0] = 0
+  const rows = slots === Infinity ? 1 : slots + 1, fills = c => rows > 1 ? Math.ceil(c / STACK) : 0, table = x => Array.from({length:rows}, () => Array(max + 1).fill(x))
+  let cost = table(Infinity); cost[0][0] = 0
   const used = []
   for (const [k, mb, have] of items) {
-    const v = mb / UNIT, next = Array(max + 1).fill(Infinity), n = Array(max + 1).fill(0)
-    for (let u = 0; u <= max; u++) if (cost[u] < Infinity)
-      for (let c = 0; c <= have && u + c * v <= max; c++) {
-        const t = cost[u] + (single ? 0 : Math.ceil(c / STACK) * SLOT) + c
-        if (t < next[u + c * v]) { next[u + c * v] = t; n[u + c * v] = c }
+    const v = mb / UNIT, next = table(Infinity), n = table(0)
+    for (let b = 0; b < rows; b++) for (let u = 0; u <= max; u++) if (cost[b][u] < Infinity)
+      for (let c = 0; c <= have && u + c * v <= max && b + fills(c) < rows; c++) {
+        const to = b + fills(c), t = cost[b][u] + c
+        if (t < next[to][u + c * v]) { next[to][u + c * v] = t; n[to][u + c * v] = c }
       }
     cost = next; used.push(n)
-    if (free && k === 'briquet') cost.fill(Infinity, items[0][2] + 1)
+    if (free && k === 'briquet') cost.forEach(row => row.fill(Infinity, items[0][2] + 1))
   }
-  return {cost, take(u) {
+  return {cost, take(b, u) {
     const got = []
-    for (let i = items.length - 1; i >= 0; i--) { const c = used[i][u]; if (c) got.unshift([items[i][0], c]); u -= c * items[i][1] / UNIT }
+    for (let i = items.length - 1; i >= 0; i--) { const c = used[i][b][u]; if (c) got.unshift([items[i][0], c]); u -= c * items[i][1] / UNIT; b -= fills(c) }
     return got
   }}
 }
 
-// Smallest valid mix at or above the goal; failing that, the biggest one below it.
-// `keep` can turn down a mix, given its amounts in mB and its total.
-function solve(alloy, vessel, goalMb, inv, free, keep) {
+// Smallest valid mix at or above the goal, in the fewest pieces; failing that, the biggest one below it.
+// `free` lists the metals whose powder may be repacked. `keep` can turn down a mix, given its amounts in mB and its total.
+function solve(alloy, vessel, goalMb, inv, free = [], keep) {
   const {cap, slots} = VESSELS[vessel], max = cap / UNIT, parts = Object.entries(ALLOYS[alloy])
-  const r = parts.map(([m]) => reach(usable(m, vessel).map(([k, [, mb]]) => [k, mb, inv[m]?.[k] || 0]), max, free && !!METALS[m][2].briquet, slots === Infinity))
+  const r = parts.map(([m]) => reach(usable(m, vessel).map(([k, [, mb]]) => [k, mb, inv[m]?.[k] || 0]), max, free.includes(m), slots))
   const mix = T => {
     let best = null
-    const go = (i, left, cost, amounts) => {
-      if (cost >= (best?.cost ?? (slots + 1) * SLOT)) return
-      const [lo, hi] = parts[i][1], a = Math.ceil(lo * T / 100), b = Math.min(left, Math.floor(hi * T / 100))
-      if (i === parts.length - 1) {
-        const c = cost + r[i].cost[left]
-        if (left >= a && left <= b && c < (best?.cost ?? (slots + 1) * SLOT) && (!keep || keep([...amounts, left].map(u => u * UNIT), T * UNIT))) best = {cost:c, amounts:[...amounts, left]}
-      } else for (let u = a; u <= b; u++) if (r[i].cost[u] < Infinity) go(i + 1, left - u, cost + r[i].cost[u], [...amounts, u])
+    const go = (i, left, room, cost, got) => {
+      if (i === parts.length) {
+        if (!left && cost < (best?.cost ?? Infinity) && (!keep || keep(got.map(([, u]) => u * UNIT), T * UNIT))) best = {cost, got}
+        return
+      }
+      const [lo, hi] = parts[i][1], last = i === parts.length - 1, a = Math.ceil(lo * T / 100), z = Math.min(left, Math.floor(hi * T / 100))
+      for (let u = last ? Math.max(a, left) : a; u <= z; u++) for (let b = 0; b < r[i].cost.length && b <= room; b++)
+        if (cost + r[i].cost[b][u] < (best?.cost ?? Infinity)) go(i + 1, left - u, room - b, cost + r[i].cost[b][u], [...got, [b, u]])
     }
-    go(0, T, 0, [])
-    return best && {total:T * UNIT, parts:best.amounts.map((u, i) => ({metal:parts[i][0], mb:u * UNIT, take:r[i].take(u)}))}
+    go(0, T, slots, 0, [])
+    return best && {total:T * UNIT, parts:best.got.map(([b, u], i) => ({metal:parts[i][0], mb:u * UNIT, take:r[i].take(b, u)}))}
   }
   const goal = Math.min(max, goalMb / UNIT)
   for (let T = goal; T <= max; T++) { const m = mix(T); if (m) return m }
@@ -367,41 +369,52 @@ function batch(alloy, vessel, wantMb, inv, free, keep) {
 // Whether these amounts in mB can still make a total. Any split inside the ranges will do.
 const covers = (recipe, mb, total) => mb.every((x, i) => x >= share(recipe, recipe[i][0], total)[0]) && mb.reduce((t, x, i) => t + Math.min(x, share(recipe, recipe[i][0], total)[1]), 0) >= total
 // The next load towards a goal, and the stock after it: the `suggested` one if the stock allows, else the biggest.
-// Washes ore and repacks powder only when that makes a bigger load.
+// Washes ore and repacks powder only when that makes a bigger load, and leaves metals without ore alone if it can.
 function oneLoad(alloy, vessel, goalMb, stock, suggested, careful = true) {
   const recipe = Object.entries(ALLOYS[alloy]), wantMb = Math.min(goalMb, VESSELS[vessel].cap)
   const own = recipe.map(([m]) => Object.entries(stock[m] || {}).reduce((t, [k, n]) => t + n * METALS[m][2][k][1], 0))
   // With enough for the whole goal, don't spend metal on this load that the later ones need.
   const spare = careful && covers(recipe, own, goalMb) ? (mb, total) => { const rest = goalMb - Math.floor(total / 100) * 100; return rest <= 0 || covers(recipe, own.map((x, i) => x - mb[i]), rest) } : undefined
-  const inv = structuredClone(stock), plain = suggested ? null : batch(alloy, vessel, wantMb, inv, false, spare), washed = [], repacked = []
-  const spend = load => load.parts.forEach(p => p.take.forEach(([k, n]) => inv[p.metal][k] -= n))
-  if (suggested?.parts.every(p => p.take.every(([k, n]) => n <= (inv[p.metal]?.[k] || 0)))) { spend(suggested); return {load:suggested, inv, washed, repacked} }
-  if (plain && plain.total >= wantMb) { spend(plain); return {load:plain, inv, washed, repacked} }
-  const powder = {}
-  for (const m in ALLOYS[alloy]) if (inv[m] && METALS[m][2].briquet) {
-    const h = inv[m]
-    powder[m] = 0
-    for (const k in PACK) powder[m] += (h[k] || 0) * PACK[k]
-    for (const k in WASH) if (h[k]) { washed.push([m, k, h[k]]); powder[m] += h[k] * WASH[k]; h[k] = 0 }
-    for (const k in PACK) h[k] = Math.floor(powder[m] / PACK[k])
+  const asIs = load => {
+    const inv = structuredClone(stock)
+    if (load) for (const p of load.parts) for (const [k, n] of p.take) inv[p.metal][k] -= n
+    return {load, inv, washed:[], repacked:[]}
   }
-  const fits = suggested?.parts.every(({metal:m, take}) => take.every(([k, n]) => n <= (inv[m]?.[k] || 0)) && take.reduce((t, [k, n]) => t + n * (PACK[k] || 0), 0) <= (powder[m] ?? 0))
-  if (suggested && !fits) return oneLoad(alloy, vessel, goalMb, stock)
-  const load = suggested || batch(alloy, vessel, wantMb, inv, true, spare)
-  if (spare && !load && !plain) return oneLoad(alloy, vessel, goalMb, stock, null, false)
-  const size = l => !l ? 0 : l.total < 100 ? l.total / 100 : Math.floor(l.total / 100)
-  if (!suggested && size(load) <= size(plain)) { Object.assign(inv, structuredClone(stock)); if (plain) spend(plain); return {load:plain, inv, washed:[], repacked} }
-  for (const m in powder) {
-    const take = Object.fromEntries(load.parts.find(p => p.metal === m).take), was = stock[m], used = Object.keys(PACK).reduce((t, k) => t + (take[k] || 0) * PACK[k], 0)
-    // leave the player's own packing alone if this load fits it
-    const same = !washed.some(w => w[0] === m) && Object.keys(PACK).every(k => (take[k] || 0) <= (was[k] || 0))
-    const keep = same ? Object.fromEntries(Object.keys(PACK).map(k => [k, (was[k] || 0) - (take[k] || 0)])) : pack(powder[m] - used)
-    if (!same) repacked.push([m, Object.fromEntries(Object.keys(PACK).map(k => [k, take[k] || 0])), keep])
-    for (const k in take) if (!(k in PACK)) inv[m][k] -= take[k]
-    Object.assign(inv[m], keep)
+  if (suggested?.parts.every(p => p.take.every(([k, n]) => n <= (stock[p.metal]?.[k] || 0)))) return asIs(suggested)
+  const plain = suggested ? null : batch(alloy, vessel, wantMb, stock, [], spare)
+  if (plain && plain.total >= wantMb) return asIs(plain)
+  const repack = metals => {
+    const inv = structuredClone(stock), washed = [], repacked = [], powder = {}
+    for (const m of metals) {
+      const h = inv[m]
+      powder[m] = 0
+      for (const k in PACK) powder[m] += (h[k] || 0) * PACK[k]
+      for (const k in WASH) if (h[k]) { washed.push([m, k, h[k]]); powder[m] += h[k] * WASH[k]; h[k] = 0 }
+      for (const k in PACK) h[k] = Math.floor(powder[m] / PACK[k])
+    }
+    if (suggested && !suggested.parts.every(({metal:m, take}) => take.every(([k, n]) => n <= (inv[m]?.[k] || 0)) && take.reduce((t, [k, n]) => t + n * (PACK[k] || 0), 0) <= (powder[m] ?? 0))) return {}
+    const load = suggested || batch(alloy, vessel, wantMb, inv, metals, spare)
+    if (!load) return {}
+    for (const p of load.parts) {
+      const m = p.metal, take = Object.fromEntries(p.take), was = stock[m]
+      if (!(m in powder)) { for (const k in take) inv[m][k] -= take[k]; continue }
+      const used = Object.keys(PACK).reduce((t, k) => t + (take[k] || 0) * PACK[k], 0)
+      // leave the player's own packing alone if this load fits it
+      const same = !washed.some(w => w[0] === m) && Object.keys(PACK).every(k => (take[k] || 0) <= (was[k] || 0))
+      const keep = same ? Object.fromEntries(Object.keys(PACK).map(k => [k, (was[k] || 0) - (take[k] || 0)])) : pack(powder[m] - used)
+      if (!same) repacked.push([m, Object.fromEntries(Object.keys(PACK).map(k => [k, take[k] || 0])), keep])
+      for (const k in take) if (!(k in PACK)) inv[m][k] -= take[k]
+      Object.assign(inv[m], keep)
+    }
+    return {load, inv, washed, repacked}
   }
-  for (const p of load.parts) if (!(p.metal in powder)) p.take.forEach(([k, n]) => inv[p.metal][k] -= n)
-  return {load, inv, washed, repacked}
+  const packable = Object.keys(ALLOYS[alloy]).filter(m => stock[m] && METALS[m][2].briquet), ores = packable.filter(m => Object.keys(WASH).some(k => stock[m][k]))
+  const r = repack(packable), size = l => !l ? 0 : l.total < 100 ? l.total / 100 : Math.floor(l.total / 100)
+  if (suggested) return r.load ? r : oneLoad(alloy, vessel, goalMb, stock)
+  if (spare && !r.load && !plain) return oneLoad(alloy, vessel, goalMb, stock, null, false)
+  const less = ores.length && ores.length < packable.length ? repack(ores) : {}
+  if (less.load && size(less.load) >= size(r.load) && size(less.load) > size(plain)) return less
+  return size(r.load) <= size(plain) ? asIs(plain) : r
 }
 // The same, but from the player's pieces as they are when that reaches the goal in the planned number of loads.
 function nextLoad(alloy, vessel, goalMb, stock, planned) {
@@ -419,15 +432,21 @@ function topUp(alloy, vessel, goalMb, stock, planned, rest) {
   const next = nextLoad(alloy, vessel, goalMb - rest, stock, planned)
   return rest && next.load && next.load.total + rest > VESSELS[vessel].cap ? {...nextLoad(alloy, vessel, goalMb, stock, planned), pour:true} : next
 }
-// An amount of one metal as pieces of these kinds, biggest first. The smallest is rounded up.
+// An amount of one metal as pieces of these kinds: the least metal that covers it, in the fewest pieces.
 function split(m, mb, kinds) {
-  const out = {}, L = kinds.toSorted((a, b) => METALS[m][2][b][1] - METALS[m][2][a][1])
-  L.forEach((k, i) => { const v = METALS[m][2][k][1], n = i < L.length - 1 ? Math.floor(mb / v) : Math.ceil(Math.max(0, mb) / v); if (n) out[k] = n; mb -= n * v })
+  const L = kinds.map(k => [k, METALS[m][2][k][1] / UNIT]).sort((a, b) => b[1] - a[1]), count = [0], last = [], need = Math.ceil(mb / UNIT)
+  let u = 0
+  while (u < need || count[u] === Infinity) {
+    count[++u] = Infinity
+    for (const [k, v] of L) if (v <= u && count[u - v] + 1 < count[u]) { count[u] = count[u - v] + 1; last[u] = [k, v] }
+  }
+  const out = {}
+  while (u) { const [k, v] = last[u]; out[k] = (out[k] || 0) + 1; u -= v }
   return out
 }
 // Everything to collect for a goal of any size, on top of `rest` mB already melted, given the kinds of piece to use for each metal, and how to split it into loads.
 function plan(alloy, vessel, ingots, pick, rest = 0) {
-  const inv = {}, slots = VESSELS[vessel].slots
+  const inv = {}
   for (const m in ALLOYS[alloy]) inv[m] = Object.fromEntries(pick[m].flatMap(k => WASH[k] ? Object.keys(PACK) : [k]).map(k => [k, 9999]))
   const done = (loads, makes) => {
     const need = {}, pieces = {}
@@ -440,23 +459,21 @@ function plan(alloy, vessel, ingots, pick, rest = 0) {
       for (const [k] of ore) delete pieces[m][k]
       if (mb) Object.assign(pieces[m], split(m, mb, pick[m].filter(k => WASH[k])))
     }
-    return {need, pieces, loads, makes}
-  }
-  // Swap 4 of a small piece for a bigger one wherever the slots allow it.
-  const tidy = load => {
-    const mix = Object.fromEntries(load.parts.map(p => [p.metal, Object.fromEntries(p.take)]))
-    for (const m in mix) for (const [a, b] of [['powder', 'pellet'], ['pellet', 'briquet']]) if (inv[m][b] && mix[m][a] >= 4) {
-      const next = {...mix[m], [a]:mix[m][a] % 4, [b]:(mix[m][b] || 0) + Math.floor(mix[m][a] / 4)}
-      if (slotsUsed({...mix, [m]:next}) <= slots) mix[m] = next
+    const unpack = [] // powder comes tightly packed even when the loads need it in smaller pieces
+    for (const m in need) {
+      const kinds = pick[m].filter(k => k in PACK), was = {...pieces[m]}, mb = kinds.reduce((t, k) => t + (was[k] || 0) * METALS[m][2][k][1], 0)
+      for (const k of kinds) delete pieces[m][k]
+      if (mb) Object.assign(pieces[m], split(m, mb, kinds))
+      if (kinds.some(k => (was[k] || 0) !== (pieces[m][k] || 0))) unpack.push(m)
     }
-    return {...load, parts:load.parts.map(p => ({...p, take:Object.entries(mix[p.metal]).filter(x => x[1])}))}
+    return {need, pieces, loads, makes, unpack}
   }
   const last = rest && batch(alloy, vessel, ingots * 100 - rest, inv)
-  if (last && last.total + rest >= ingots * 100 && last.total + rest <= VESSELS[vessel].cap) return done([{...tidy(last), times:1}], Math.floor((last.total + rest) / 100))
+  if (last && last.total + rest >= ingots * 100 && last.total + rest <= VESSELS[vessel].cap) return done([{...last, times:1}], Math.floor((last.total + rest) / 100))
   const full = batch(alloy, vessel, ingots * 100, inv), per = full ? Math.floor(full.total / 100) : 0
   if (!per) return null
   const times = Math.max(1, Math.floor(ingots / per)), more = ingots - times * per
-  const loads = [{...tidy(full), times}]; if (more > 0) loads.push({...tidy(batch(alloy, vessel, more * 100, inv)), times:1})
+  const loads = [{...full, times}]; if (more > 0) loads.push({...batch(alloy, vessel, more * 100, inv), times:1})
   return done(loads, loads.reduce((t, l) => t + Math.floor(l.total / 100) * l.times, 0))
 }
 // What a pile of pieces, with any metal already melted, makes: an alloy or metal name, or null for unknown metal.
@@ -475,11 +492,8 @@ function leftover({mb, total, name}) {
   const rest = total % 100
   return rest ? {name, total:rest, mb:Object.fromEntries(Object.entries(mb).map(([m, x]) => [m, x * rest / total]))} : null
 }
-// Packs powder tightly but keeps enough loose to make up any smaller amount.
-function pack(powder) {
-  const loose = powder < 3 ? powder : 3 + (powder - 3) % 4, four = (powder - loose) / 4, briquet = Math.max(0, Math.floor((four - 3) / 4))
-  return {powder:loose, pellet:four - briquet * 4, briquet}
-}
+// Powder in the fewest pieces.
+const pack = powder => ({powder:powder % 4, pellet:Math.floor(powder % 16 / 4), briquet:Math.floor(powder / 16)})
 const slotsUsed = mix => Object.values(mix).flatMap(Object.values).reduce((t, n) => t + Math.ceil(n / STACK), 0)
 // mB range of one metal that still leaves a valid mix at this total. Amounts come in steps of 5.
 function share(recipe, m, total) {
@@ -633,6 +647,7 @@ function drawNeeds() {
   const times = p.loads.reduce((t, l) => t + l.times, 0)
   $('loads').innerHTML = (enough ? `<div class="load"><strong>${times} load${times > 1 ? 's' : ''}</strong><span>from your own pieces. Press “Fill it for me” below.</span></div>` : p.loads.map(l => `<div class="load"><strong>${l.times === 1 ? '1 load' : l.times + ' loads of'}</strong><div class="row">${l.parts.flatMap(({metal, take}) => take.map(([k, c]) => `<div class="slot" role="img" aria-label="${c} ${METALS[metal][0]} ${many(metal, k, c)}">${icon(metal, k)}<span class="count">${c}</span></div>`)).join('')}</div><span>makes ${plural(p.loads.length + l.times > 2 ? Math.floor(l.total / 100) : p.makes)}${l.times > 1 ? ' each' : ''}</span></div>`).join(''))
     + (p.makes > n ? `<p style="margin-top:10px">This makes ${p.makes}, because these sizes don't add up to exactly ${n}. Smaller pieces can.</p>` : '')
+    + (!enough && p.unpack.length ? `<p style="margin-top:10px">Unpack some ${listed(p.unpack.map(m => METALS[m][0].toLowerCase()), ' and ')} as you go, because each load takes smaller pieces.</p>` : '')
     + (kept() ? `<p style="margin-top:10px">The ${kept().total} mB left in the crucible melts in with your next load.</p>` : '')
 }
 
@@ -751,7 +766,7 @@ $('fill').onclick = () => {
     note = (m ? 'This is the most you can load now. ' : 'No valid mix from these pieces. ') + (short.length ? `For ${left()} you need at least ${short.map(([n, mb]) => `${mb} mB more ${n}`).join(', ')}.` : total < all + extra ? `${plural(left())} take${left() === 1 ? 's' : ''} ${all + extra} mB and you have ${total} mB in all.` : `The sizes you have don't add up to ${left()}${s.vessel === 'small' ? ' in 4 slots' : ''}.`)
   }
   const metal = x => METALS[x][0].toLowerCase().replace('cast ', ''), pieces = L => listed(Object.entries(L).filter(x => x[1]).map(([k, n]) => `${n} ${k}${n > 1 && k !== 'powder' ? 's' : ''}`), ' and ')
-  const jobs = washed.map(([x, k, n]) => `Wash ${n} ${k} ${metal(x)} ore.`).concat(repacked.map(([x, use, keep]) => `Pack the ${metal(x)} powder: ${pieces(use) || 'none'} for this load${pieces(keep) && `, keep ${pieces(keep)}`}.`))
+  const jobs = washed.map(([x, k, n]) => `Wash ${n} ${k} ${metal(x)} ore.`).concat(repacked.map(([x, use, keep]) => `${washed.some(w => w[0] === x) ? `Pack the ${metal(x)} powder` : `Repack the ${metal(x)}`}: ${pieces(use) || 'none'} for this load${pieces(keep) && `, keep ${pieces(keep)}`}.`))
   if (jobs.length) note = jobs.join(' ') + (note && ' ' + note)
   if (poured) note = poured + note
   drawBench()
