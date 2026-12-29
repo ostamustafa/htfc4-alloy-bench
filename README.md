@@ -6,7 +6,7 @@ An alloy calculator and field guide for players of the Minecraft modpack **HardR
 
 It runs in your browser, on a computer or a phone. There is nothing to install.
 
-![The bench showing the materials for 40 ingots of andesite alloy, with the first load ready to melt](screenshot.jpg)
+![The bench showing the pieces for 14 ingots of bismuth bronze, with the crucible filled and ready to melt](screenshot.jpg)
 
 ## Why use it
 
@@ -15,9 +15,10 @@ TerraFirmaCraft alloys only work when every metal is within its range. Miss it a
 ## How to use it
 
 1. **Say what you want,** such as 40 ingots of andesite alloy. There are 17 alloys, from bronze to nethersteel.
-2. **See what to collect.** Each metal shows how many pieces you need. Pick another kind, such as gravel instead of loose rocks, and the number changes. It also shows how many small vessel or crucible loads it takes.
-3. **Tick off what you have.** Press "I have these", or enter your own counts of ores, powder, pellets, briquets, nuggets or ingots. Bigger ores are counted as the powder they give when washed.
-4. **Press "Fill it for me"** to get a mix that works, then "Melt it". For a big goal, repeat until it is done. You can also click pieces in yourself and watch the ranges.
+2. **See what to collect.** Each metal shows how many pieces you need, mixing sizes where that helps, such as 3 briquets and 2 pellets. Click a size to use it or leave it out, and the numbers change. It also shows how many small vessel or crucible loads it takes.
+3. **Enter what you have.** Type your counts under each size, or press "I have these" if you have what it suggests. Bigger ores are counted as the powder they give when washed.
+4. **Press "Fill it for me"** to get a mix that works from your own pieces, then "Melt it". For a big goal, repeat until it is done. You can also click pieces in yourself and watch the ranges.
+5. **Check what is left.** Metal too small for a full ingot stays in the vessel or crucible, and the bench tells you what to do with it.
 
 If you don't have enough, it tells you what is missing. Your counts are saved in your own browser.
 
