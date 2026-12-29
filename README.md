@@ -17,8 +17,9 @@ TerraFirmaCraft alloys only work when every metal is within its range. Miss it a
 1. **Say what you want,** such as 40 ingots of andesite alloy. There are 17 alloys, from bronze to nethersteel.
 2. **See what to collect.** Each metal shows how many pieces you need, mixing sizes where that helps, such as 3 briquets and 2 pellets. Click a size to use it or leave it out, and the numbers change. It also shows how many small vessel or crucible loads it takes.
 3. **Enter what you have.** Type your counts under each size, or press "I have these" if you have what it suggests. Bigger ores are counted as the powder they give when washed.
-4. **Press "Fill it for me"** to get a mix that works from your own pieces, then "Melt it". For a big goal, repeat until it is done. You can also click pieces in yourself and watch the ranges.
-5. **Check what is left.** Metal too small for a full ingot stays in the vessel or crucible, and the bench tells you what to do with it.
+4. **Add what is already in your crucible,** if there is anything. Pick "Crucible" and copy the mB from its screen in the game. It counts towards your goal, and the bench tells you if you need to pour some out first.
+5. **Press "Fill it for me"** to get a mix that works from your own pieces, then "Melt it". For a big goal, repeat until it is done. You can also click pieces in yourself and watch the ranges.
+6. **Check what is left.** Metal too small for a full ingot stays in the vessel or crucible, and the bench tells you what to do with it.
 
 If you don't have enough, it tells you what is missing. Your counts are saved in your own browser.
 

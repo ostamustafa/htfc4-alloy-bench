@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert'
 const src = readFileSync(new URL('index.html', import.meta.url), 'utf8').split('//<solver>')[1].split('//</solver>')[0]
-const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, share, WASH, pack, heat, nextLoad, topUp, leftover, plan, bellows} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,share,WASH,pack,heat,nextLoad,topUp,leftover,plan,bellows}')()
+const {solve, ALLOYS, METALS, VESSELS, usable, identify, slotsUsed, blocked, enoughFor, WASH, pack, heat, nextLoad, topUp, leftover, plan, bellows} = new Function(src + ';return {solve,ALLOYS,METALS,VESSELS,usable,identify,slotsUsed,blocked,enoughFor,WASH,pack,heat,nextLoad,topUp,leftover,plan,bellows}')()
 let seed = 7; const rnd = n => (seed = seed * 48271 % 2147483647) % n
 let slowest = 0, hit = 0
 const check = (alloy, vessel, goal, inv) => {
@@ -38,16 +38,6 @@ for (let i = 0; i < 300; i++) {
   assert.equal(check('Bronze', 'small', goal, inv)?.total, want)
 }
 assert.equal(solve('Bronze', 'small', 100, {}), null)
-// amounts shown for a goal: exactly the ones some valid mix can use
-for (const a in ALLOYS) for (const total of [100, 300, 400, 700]) {
-  const recipe = Object.entries(ALLOYS[a]), seen = recipe.map(() => [])
-  const go = (i, left, got) => {
-    if (i === recipe.length) { if (!left) got.forEach((u, j) => seen[j].push(u)); return }
-    for (let u = 0; u <= left; u += 5) if (u * 100 >= recipe[i][1][0] * total && u * 100 <= recipe[i][1][1] * total) go(i + 1, left - u, [...got, u])
-  }
-  go(0, total, [])
-  recipe.forEach(([m], i) => assert.deepEqual(share(recipe, m, total), [Math.min(...seen[i]), Math.max(...seen[i])], `${a} ${m} ${total}`))
-}
 // plans: collect exactly what one asks for, fill and melt until done, and the goal is met in the loads it promised
 let plans = 0
 const some = L => { const P = L.filter(() => rnd(3) === 0); return P.length ? P : [L[rnd(L.length)]] } // one or more sizes
@@ -99,10 +89,10 @@ for (const alloy in ALLOYS) for (const rest of [5, 30, 65, 95]) for (const goal 
   // a real leftover: the middle of the ranges, scaled to whatever was left
   const mid = solve(alloy, 'crucible', 1000, Object.fromEntries(metals.map(m => [m, Object.fromEntries(Object.keys(METALS[m][2]).map(k => [k, 999]))])))
   const total = mid.total, old = {name:alloy, total:rest, mb:Object.fromEntries(mid.parts.map(p => [p.metal, p.mb * rest / total]))}
-  const p = plan(alloy, 'crucible', goal, pick, rest); assert(p && p.makes >= goal, tag)
+  const p = plan(alloy, 'crucible', goal, pick, old); assert(p && p.makes >= goal, tag)
   let stock = Object.fromEntries(metals.map(m => [m, {...p.pieces[m]}])), made = 0, left = old, loads = 0
   while (made < goal) {
-    const {load, inv, pour} = topUp(alloy, 'crucible', (goal - made) * 100, stock, plan(alloy, 'crucible', goal - made, pick, left?.total), left?.total || 0)
+    const {load, inv, pour} = topUp(alloy, 'crucible', (goal - made) * 100, stock, plan(alloy, 'crucible', goal - made, pick, left), left)
     assert(load && ++loads < 9, `${tag} stuck at ${made}`); if (pour) left = null
     const r = identify(Object.fromEntries(load.parts.map(x => [x.metal, Object.fromEntries(x.take)])), left)
     assert.equal(r.name, alloy, tag); assert.equal(r.total, load.total + (left?.total || 0), tag); assert(r.total <= VESSELS.crucible.cap, tag)
@@ -111,6 +101,35 @@ for (const alloy in ALLOYS) for (const rest of [5, 30, 65, 95]) for (const goal 
   }
   tops++
 }
+// contents typed in: whatever is in the crucible, the plan finishes the goal on top of it, or `blocked` says why not
+let filled = 0, jams = 0
+for (const alloy in ALLOYS) for (let i = 0; i < 30; i++) {
+  const metals = Object.keys(ALLOYS[alloy]), key = alloy.toLowerCase().replace(/ /g, '_'), mb = {}, top = [90, 700, 2500][i % 3]
+  for (const m of metals) if (rnd(2)) mb[m] = 1 + rnd(top)
+  if (i % 4 === 0) mb[key] = 1 + rnd(1500)
+  let total = Object.values(mb).reduce((a, b) => a + b, 0); if (!total || total > 4000) continue
+  const base = {mb, total}, jam = blocked(alloy, base), goal = [1, 7, 40, 60][rnd(4)], pick = Object.fromEntries(metals.map(m => [m, usable(m, 'crucible').map(([k]) => k)])), p = plan(alloy, 'crucible', goal, pick, base), tag = JSON.stringify([alloy, base, goal, jam])
+  if (jam) { assert(!p, tag); const k = 1 - jam.pour / total; assert(jam.pour > 0 && jam.pour <= total && !blocked(alloy, k > 0 ? {total:total * k, mb:Object.fromEntries(Object.entries(mb).map(([m, x]) => [m, x * k]))} : null), tag); jams++; continue }
+  if (!p) { assert(!METALS[metals[0]][2].powder || !metals.every(m => METALS[m][2].powder), tag); continue } // pieces too coarse for the room left
+  let stock = Object.fromEntries(metals.map(m => [m, {...p.pieces[m]}])), made = 0, left = base, loads = 0
+  assert(p.makes >= goal && enoughFor(alloy, goal, metals.map(m => p.need[m]), p, base), tag)
+  while (made < goal) {
+    const {load, inv, pour} = topUp(alloy, 'crucible', (goal - made) * 100, stock, plan(alloy, 'crucible', goal - made, pick, left), left)
+    assert(load && ++loads < 9, `${tag} stuck at ${made}`); if (pour) left = null
+    const r = identify(Object.fromEntries(load.parts.map(x => [x.metal, Object.fromEntries(x.take)])), left)
+    assert.equal(r.name, alloy, tag); assert(r.total <= VESSELS.crucible.cap, tag)
+    made += Math.floor(r.total / 100); left = leftover(r); stock = inv
+  }
+  filled++
+}
+assert.deepEqual(blocked('Brass', {mb:{copper:100, tin:10}, total:110}), {odd:['tin']})
+{ const j = blocked('Bronze', {mb:{copper:3900}, total:3900}); assert.deepEqual([j.add, j.much], [340, ['copper']]) } // 3900 / 0.92 = 4240
+assert.equal(blocked('Bronze', {mb:{copper:900}, total:900}), null)
+{ const p = plan('Bronze', 'crucible', 2, {copper:['pellet'], tin:['pellet']}, {mb:{copper:180}, total:180}); assert.deepEqual([p.need.copper, p.need.tin, p.makes], [0, 20, 2]) }
+// finished alloy melts in without counting as any of its metals, as in the game
+assert.equal(identify({}, {mb:{bronze:300}, total:300}).name, 'Bronze')
+assert.equal(identify({copper:{pellet:9}, tin:{pellet:1}}, {mb:{bronze:300}, total:300}).name, 'Bronze')
+assert.equal(identify({copper:{pellet:9}}, {mb:{bronze:300}, total:300}).name, null)
 assert.equal(leftover({mb:{copper:270, tin:30}, total:300, name:'Bronze'}), null)
 assert.deepEqual(leftover({mb:{copper:297, tin:33}, total:330, name:'Bronze'}).total, 30)
 assert.equal(identify({copper:{pellet:3}, tin:{pellet:1}}).name, null)
@@ -130,4 +149,4 @@ for (const [t, name] of Object.entries({1:'Warming', 79:'Warming ★★★★', 
 assert.deepEqual([1350, 1415, 1550, 900, 603].map(bellows), [1950, 2015, 2150, 1350, 904])
 // worst case: large stock that can never satisfy the recipe
 check('Weak blue steel', 'crucible', 4000, {black_steel:{ingot:40},steel:{ingot:40,nugget:400},bismuth_bronze:{ingot:40},sterling_silver:{ingot:1}})
-console.log(`ok, ${hit} mixes and ${plans} plans checked, ${tops} on top of leftovers, slowest ${slowest.toFixed(0)} ms`)
+console.log(`ok, ${hit} mixes and ${plans} plans checked, ${tops} on top of leftovers, ${filled} on other contents (${jams} blocked), slowest ${slowest.toFixed(0)} ms`)
