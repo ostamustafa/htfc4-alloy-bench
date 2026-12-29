@@ -50,20 +50,21 @@ for (const a in ALLOYS) for (const total of [100, 300, 400, 700]) {
 }
 // plans: collect exactly what one asks for, fill and melt until done, and the goal is met in the loads it promised
 let plans = 0
+const some = L => { const P = L.filter(() => rnd(3) === 0); return P.length ? P : [L[rnd(L.length)]] } // one or more sizes
 const worth = inv => Object.entries(inv).reduce((t, [m, h]) => t + Object.entries(h).reduce((u, [k, n]) => u + n * METALS[m][2][k][1], 0), 0)
 for (const alloy in ALLOYS) for (const vessel in VESSELS) {
   const kinds = m => Object.keys(METALS[m][2]).filter(k => WASH[k] || usable(m, vessel).some(([u]) => u === k)), metals = Object.keys(ALLOYS[alloy])
   if (metals.some(m => !kinds(m).length)) continue
   for (let i = 0; i < 12; i++) {
-    const pick = Object.fromEntries(metals.map(m => [m, kinds(m)[rnd(kinds(m).length)]])), goal = [1, 4, 40, 1 + rnd(150)][i % 4], p = plan(alloy, vessel, goal, pick), tag = JSON.stringify([alloy, vessel, goal, pick])
+    const pick = Object.fromEntries(metals.map(m => [m, some(kinds(m))])), goal = [1, 4, 40, 1 + rnd(150)][i % 4], p = plan(alloy, vessel, goal, pick), tag = JSON.stringify([alloy, vessel, goal, pick])
     if (!p) { assert.equal(vessel, 'small', tag); continue } // big pieces can be too coarse for 4 slots
     assert(p.makes >= goal, tag)
     const total = Object.values(p.need).reduce((a, b) => a + b)
     for (const m of metals) assert(p.need[m] * 100 >= ALLOYS[alloy][m][0] * total && p.need[m] * 100 <= ALLOYS[alloy][m][1] * total, tag)
-    const inv = {}; for (const m of metals) { const k = pick[m], n = Math.ceil(p.need[m] / METALS[m][2][k][1]); inv[m] = {[k]:n} }
+    const inv = {}; for (const m of metals) { inv[m] = {...p.pieces[m]}; assert(Object.keys(inv[m]).every(k => pick[m].includes(k)), tag); assert(worth({[m]:inv[m]}) >= p.need[m], tag) }
     let made = 0, loads = 0, stock = inv
     while (made < goal) {
-      const had = worth(stock), {load:b, inv:rest} = nextLoad(alloy, vessel, (goal - made) * 100, stock, plan(alloy, vessel, goal - made, pick).loads[0]); assert(b && b.total >= 100, `${tag} stuck at ${made}`)
+      const had = worth(stock), {load:b, inv:rest} = nextLoad(alloy, vessel, (goal - made) * 100, stock, plan(alloy, vessel, goal - made, pick)); assert(b && b.total >= 100, `${tag} stuck at ${made}`)
       assert.equal(worth(rest) + b.total, had, tag); assert(Object.values(rest).flatMap(Object.values).every(n => n >= 0), tag)
       assert(b.parts.reduce((t, x) => t + x.take.reduce((u, [k, n]) => u + n * METALS[x.metal][2][k][1], 0), 0) === b.total, tag)
       stock = rest
@@ -72,18 +73,25 @@ for (const alloy in ALLOYS) for (const vessel in VESSELS) {
     assert(loads <= p.loads.reduce((t, l) => t + l.times, 0), `${tag} took ${loads} loads`); plans++
   }
 }
-{ const p = plan('Andesite alloy (zinc)', 'crucible', 40, {andesite:'rock', zinc:'normal'}); assert.equal(p.makes, 40); assert.equal(p.need.andesite + p.need.zinc, 4000) }
+{ const p = plan('Andesite alloy (zinc)', 'crucible', 40, {andesite:['rock'], zinc:['normal']}); assert.equal(p.makes, 40); assert.equal(p.need.andesite + p.need.zinc, 4000) }
+// the suggestion mixes sizes, and pieces already on hand are used as they are instead of being repacked
+{
+  const both = ['pellet', 'briquet'], pick = {copper:both, zinc:both, bismuth:both}, p = plan('Bismuth bronze', 'crucible', 14, pick)
+  assert(Object.values(p.pieces).every(L => (L.pellet || 0) < 4), JSON.stringify(p.pieces)); assert(Object.values(p.pieces).some(L => L.pellet && L.briquet))
+  const stock = {copper:{briquet:8, pellet:9}, zinc:{briquet:3, pellet:5}, bismuth:{briquet:2, pellet:7}}, x = nextLoad('Bismuth bronze', 'crucible', 1400, stock, p)
+  assert.equal(x.load.total, 1400); assert.deepEqual([x.washed, x.repacked], [[], []])
+}
 // leftovers: melting what the plan asks for on top of them still makes the goal, and never overfills
 let tops = 0
 for (const alloy in ALLOYS) for (const rest of [5, 30, 65, 95]) for (const goal of [1, 4, 39, 40, 41, 90]) {
-  const metals = Object.keys(ALLOYS[alloy]), pick = Object.fromEntries(metals.map(m => { const L = Object.keys(METALS[m][2]).filter(k => WASH[k] || usable(m, 'crucible').some(([u]) => u === k)); return [m, L[rnd(L.length)]] })), tag = JSON.stringify([alloy, rest, goal, pick])
+  const metals = Object.keys(ALLOYS[alloy]), pick = Object.fromEntries(metals.map(m => { const L = Object.keys(METALS[m][2]).filter(k => WASH[k] || usable(m, 'crucible').some(([u]) => u === k)); return [m, some(L)] })), tag = JSON.stringify([alloy, rest, goal, pick])
   // a real leftover: the middle of the ranges, scaled to whatever was left
   const mid = solve(alloy, 'crucible', 1000, Object.fromEntries(metals.map(m => [m, Object.fromEntries(Object.keys(METALS[m][2]).map(k => [k, 999]))])))
   const total = mid.total, old = {name:alloy, total:rest, mb:Object.fromEntries(mid.parts.map(p => [p.metal, p.mb * rest / total]))}
   const p = plan(alloy, 'crucible', goal, pick, rest); assert(p && p.makes >= goal, tag)
-  let stock = Object.fromEntries(metals.map(m => [m, {[pick[m]]:Math.ceil(p.need[m] / METALS[m][2][pick[m]][1])}])), made = 0, left = old, loads = 0
+  let stock = Object.fromEntries(metals.map(m => [m, {...p.pieces[m]}])), made = 0, left = old, loads = 0
   while (made < goal) {
-    const {load, inv, pour} = topUp(alloy, 'crucible', (goal - made) * 100, stock, plan(alloy, 'crucible', goal - made, pick, left?.total).loads[0], left?.total || 0)
+    const {load, inv, pour} = topUp(alloy, 'crucible', (goal - made) * 100, stock, plan(alloy, 'crucible', goal - made, pick, left?.total), left?.total || 0)
     assert(load && ++loads < 9, `${tag} stuck at ${made}`); if (pour) left = null
     const r = identify(Object.fromEntries(load.parts.map(x => [x.metal, Object.fromEntries(x.take)])), left)
     assert.equal(r.name, alloy, tag); assert.equal(r.total, load.total + (left?.total || 0), tag); assert(r.total <= VESSELS.crucible.cap, tag)
